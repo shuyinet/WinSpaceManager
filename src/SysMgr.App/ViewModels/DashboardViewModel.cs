@@ -14,7 +14,7 @@ public sealed class DashboardViewModel : ViewModelBase
     private bool _isScanning;
     private CancellationTokenSource? _scanCts;
     private int _healthScore;
-    private string _statusLine = "尚未体检 · 点击「一键体检」全面扫描系统状态";
+    private string _statusLine = "尚未体检 · 点击「开始体检」查看系统状态";
     private string _rating = "未体检";
     private int _riskCount;
     private long _recoverableBytes;
@@ -23,6 +23,14 @@ public sealed class DashboardViewModel : ViewModelBase
     private double _scanPercent;
     private string _scanPhase = string.Empty;
     private bool _hasResult;
+    private int? _startupCount;
+    public string StartupDisplay => HasResult ? _startupCount is { } count ? $"{count} 项" : "未确认" : "—";
+    public string StartupNumber => HasResult ? _startupCount?.ToString() ?? "未确认" : "—";
+    public string StartupUnit => HasResult && _startupCount.HasValue ? "项" : string.Empty;
+    public string RiskUnit => HasResult ? "项" : string.Empty;
+    public string SoftwareUnit => HasResult ? "个" : string.Empty;
+    private string _startupHint = "体检后显示检测到的启动项目，包含启用和禁用项目";
+    public string StartupHint { get => _startupHint; private set => Set(ref _startupHint, value); }
 
     public DashboardViewModel(SysMgrServices services)
     {
@@ -35,24 +43,54 @@ public sealed class DashboardViewModel : ViewModelBase
     /// <summary>请求导航到目标页面（页面层订阅）。</summary>
     public event Action<Type>? NavigateRequested;
 
+    public ObservableCollection<DashboardDisk> Disks { get; } = new();
+    private string _diskStatus = "体检后显示磁盘空间";
+    public string DiskStatus { get => _diskStatus; private set => Set(ref _diskStatus, value); }
+
+    private static IReadOnlyList<DashboardDisk> ReadDisks(CancellationToken ct)
+    {
+        var disks = new List<DashboardDisk>();
+        foreach (var drive in System.IO.DriveInfo.GetDrives())
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                if (drive.DriveType != System.IO.DriveType.Fixed || !drive.IsReady) continue;
+                var total = drive.TotalSize;
+                var free = drive.TotalFreeSpace;
+                disks.Add(new(drive.Name, total, free, null));
+            }
+            catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException
+                or System.Security.SecurityException)
+            { disks.Add(new(drive.Name, 0, 0, "无法读取容量")); }
+        }
+        return disks;
+    }
+
     public ObservableCollection<QuickEntry> Entries { get; } = new()
     {
-        new("软件卸载", "卸载不需要的应用", Wpf.Ui.Controls.SymbolRegular.AppsList24, typeof(Views.UninstallPage)),
-        new("C盘清理", "清理系统盘垃圾与缓存", Wpf.Ui.Controls.SymbolRegular.Broom24, typeof(Views.CleanupPage)),
-        new("大文件搬家", "大文件安全迁移", Wpf.Ui.Controls.SymbolRegular.ArrowMove24, typeof(Views.MigrationPage)),
-        new("磁盘分析", "可视化空间占用", Wpf.Ui.Controls.SymbolRegular.DataUsage24, typeof(Views.VisualizationPage)),
-        new("启动项管理", "管理开机自启动", Wpf.Ui.Controls.SymbolRegular.Rocket24, typeof(Views.StartupPage)),
-        new("文件粉碎", "多遍覆写彻底删除", Wpf.Ui.Controls.SymbolRegular.DocumentDismiss24, typeof(Views.ShredPage))
+        new("清理系统垃圾", "清理临时文件与缓存\n释放磁盘空间", Wpf.Ui.Controls.SymbolRegular.Broom24, typeof(Views.CleanupPage)),
+        new("分析磁盘占用", "查看磁盘空间分布\n定位较大的文件", Wpf.Ui.Controls.SymbolRegular.DataUsage24, typeof(Views.VisualizationPage)),
+        new("迁移大文件", "迁移占用较大的文件\n释放系统盘空间", Wpf.Ui.Controls.SymbolRegular.Folder24, typeof(Views.MigrationPage)),
+        new("管理已装软件", "查看已安装的软件\n按需卸载不常用应用", Wpf.Ui.Controls.SymbolRegular.AppsList24, typeof(Views.UninstallPage))
     };
 
     public bool IsScanning { get => _isScanning; private set { if (Set(ref _isScanning, value)) { QuickScanCommand.RaiseCanExecuteChanged(); CancelScanCommand.RaiseCanExecuteChanged(); OnPropertyChanged(nameof(CenterDisplay)); } } }
 
     public int HealthScore { get => _healthScore; private set { if (Set(ref _healthScore, value)) { OnPropertyChanged(nameof(ScoreBrush)); OnPropertyChanged(nameof(ScoreGlow)); OnPropertyChanged(nameof(CenterDisplay)); } } }
 
-    public string StatusLine { get => _statusLine; private set => Set(ref _statusLine, value); }
+    public string StatusLine
+    {
+        get => _statusLine;
+        private set
+        {
+            if (Set(ref _statusLine, value)) OnPropertyChanged(nameof(HasStatusDetails));
+        }
+    }
+    public bool HasStatusDetails => StatusLine.Length > 80;
     public string Rating { get => _rating; private set => Set(ref _rating, value); }
     public int RiskCount { get => _riskCount; private set { if (Set(ref _riskCount, value)) OnPropertyChanged(nameof(RiskDisplay)); } }
-    public long RecoverableBytes { get => _recoverableBytes; private set { if (Set(ref _recoverableBytes, value)) OnPropertyChanged(nameof(RecoverableDisplay)); } }
+    public long RecoverableBytes { get => _recoverableBytes; private set { if (Set(ref _recoverableBytes, value)) { OnPropertyChanged(nameof(RecoverableDisplay)); OnPropertyChanged(nameof(RecoverableNumber)); OnPropertyChanged(nameof(RecoverableUnit)); } } }
     public int SoftwareCount { get => _softwareCount; private set { if (Set(ref _softwareCount, value)) OnPropertyChanged(nameof(SoftwareDisplay)); } }
     public long CDriveFreeBytes { get => _cDriveFreeBytes; private set { if (Set(ref _cDriveFreeBytes, value)) OnPropertyChanged(nameof(CDriveFreeDisplay)); } }
     public double ScanPercent { get => _scanPercent; private set { if (Set(ref _scanPercent, value)) OnPropertyChanged(nameof(CenterDisplay)); } }
@@ -68,6 +106,15 @@ public sealed class DashboardViewModel : ViewModelBase
                 OnPropertyChanged(nameof(RecoverableDisplay));
                 OnPropertyChanged(nameof(SoftwareDisplay));
                 OnPropertyChanged(nameof(CDriveFreeDisplay));
+                OnPropertyChanged(nameof(CenterDisplay));
+                OnPropertyChanged(nameof(ScoreBrush));
+                OnPropertyChanged(nameof(StartupDisplay));
+                OnPropertyChanged(nameof(StartupNumber));
+                OnPropertyChanged(nameof(StartupUnit));
+                OnPropertyChanged(nameof(RiskUnit));
+                OnPropertyChanged(nameof(SoftwareUnit));
+                OnPropertyChanged(nameof(RecoverableNumber));
+                OnPropertyChanged(nameof(RecoverableUnit));
             }
         }
     }
@@ -77,11 +124,18 @@ public sealed class DashboardViewModel : ViewModelBase
     public RelayCommand NavigateCommand { get; }
 
     /// <summary>圆环中心：扫描中显示进度百分比，否则显示健康分。</summary>
-    public string CenterDisplay => IsScanning ? $"{Math.Round(ScanPercent)}" : HealthScore.ToString();
+    public string CenterDisplay => IsScanning ? $"{Math.Round(ScanPercent)}" : HasResult ? HealthScore.ToString() : "—";
 
     /// <summary>状态卡数值：未体检显示占位符。</summary>
     public string RiskDisplay => HasResult ? RiskCount.ToString() : "—";
     public string RecoverableDisplay => HasResult ? Converters.BytesFormatter.Format(RecoverableBytes) : "—";
+    public string RecoverableNumber => SplitCapacity(RecoverableDisplay).Number;
+    public string RecoverableUnit => SplitCapacity(RecoverableDisplay).Unit;
+    internal static (string Number, string Unit) SplitCapacity(string display)
+    {
+        var separator = display.LastIndexOf(' ');
+        return separator > 0 ? (display[..separator], display[(separator + 1)..]) : (display, string.Empty);
+    }
     public string SoftwareDisplay => HasResult ? SoftwareCount.ToString() : "—";
     public string CDriveFreeDisplay => HasResult ? Converters.BytesFormatter.Format(CDriveFreeBytes) : "—";
 
@@ -107,6 +161,18 @@ public sealed class DashboardViewModel : ViewModelBase
         ScanPercent = 0;
 
         ScanPhase = "正在并行分析磁盘、缓存与已安装软件…";
+        var diskTask = Task.Run(() => ReadDisks(cts.Token), cts.Token);
+        var startupTask = Task.Run(async () =>
+        {
+            try
+            {
+                var items = await _services.Startup.ScanAsync(cts.Token);
+                cts.Token.ThrowIfCancellationRequested();
+                return (Count: (int?)items.Count, Hint: "检测到的启动项目总数，包含启用和禁用项目；详情见启动项管理");
+            }
+            catch (Exception error) when (error is not OperationCanceledException)
+            { return (Count: (int?)null, Hint: $"启动项目未确认：{error.Message}"); }
+        }, cts.Token);
         var analysisProgress = new Progress<ScanProgress>(_ => { if (ReferenceEquals(_scanCts, cts) && !cts.IsCancellationRequested) ScanPercent = Math.Max(ScanPercent, 30); });
         var junkProgress = new Progress<ScanProgress>(_ => { if (ReferenceEquals(_scanCts, cts) && !cts.IsCancellationRequested) ScanPercent = Math.Max(ScanPercent, 55); });
         var softwareProgress = new Progress<ScanProgress>(_ => { if (ReferenceEquals(_scanCts, cts) && !cts.IsCancellationRequested) ScanPercent = Math.Max(ScanPercent, 80); });
@@ -146,7 +212,12 @@ public sealed class DashboardViewModel : ViewModelBase
 
         try
         {
-            await Task.WhenAll(analysisTask, junkTask, softwareTask);
+            await Task.WhenAll(analysisTask, junkTask, softwareTask, diskTask, startupTask);
+
+            cts.Token.ThrowIfCancellationRequested();
+            Disks.Clear();
+            foreach (var disk in diskTask.Result) Disks.Add(disk);
+            DiskStatus = Disks.Count == 0 ? "未发现可读取的固定磁盘" : "固定磁盘 · 已用 / 总容量";
 
             var analysis = analysisTask.Result;
             var junk = junkTask.Result;
@@ -156,6 +227,11 @@ public sealed class DashboardViewModel : ViewModelBase
             RiskCount = junk.Count;
             RecoverableBytes = junk.Bytes;
             SoftwareCount = software;
+            _startupCount = startupTask.Result.Count;
+            StartupHint = startupTask.Result.Hint;
+            OnPropertyChanged(nameof(StartupDisplay));
+            OnPropertyChanged(nameof(StartupNumber));
+            OnPropertyChanged(nameof(StartupUnit));
 
             // 健康分算法（V1 启发式）：垃圾项 + C 盘压力
             var score = 100;
@@ -195,6 +271,16 @@ public sealed class DashboardViewModel : ViewModelBase
             ScanPhase = string.Empty;
         }
     }
+}
+
+/// <summary>仪表盘快捷入口。</summary>
+public sealed record DashboardDisk(string Name, long TotalBytes, long FreeBytes, string? Error)
+{
+    public long UsedBytes => Math.Max(0, TotalBytes - FreeBytes);
+    public double UsedPercent => Error is null && TotalBytes > 0 ? Math.Clamp(100.0 * UsedBytes / TotalBytes, 0, 100) : 0;
+    public string CapacityText => Error ?? $"{Converters.BytesFormatter.Format(UsedBytes)} / {Converters.BytesFormatter.Format(TotalBytes)}";
+    public string FreeText => Error is null ? $"可用 {Converters.BytesFormatter.Format(FreeBytes)}" : "容量未知";
+    public string PercentText => Error is null ? $"{UsedPercent:0}%" : "—";
 }
 
 /// <summary>仪表盘快捷入口。</summary>

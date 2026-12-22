@@ -3,199 +3,222 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       xmlns:ctrl="clr-namespace:SysMgr.App.Controls"
+      xmlns:behaviors="clr-namespace:SysMgr.App.Behaviors"
       Title="仪表盘">
+    <Page.Resources>
+        <Style x:Key="DashboardMetricCard" TargetType="Border" BasedOn="{StaticResource TechCard}">
+            <Setter Property="Background" Value="#131C25" />
+            <Setter Property="BorderBrush" Value="{StaticResource StrokeBrush}" />
+        </Style>
+        <Style x:Key="DiskCapacityBar" TargetType="ProgressBar">
+            <Setter Property="Height" Value="8" />
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+            <Setter Property="Background" Value="{StaticResource StrokeBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="4">
+                            <Grid x:Name="PART_Track">
+                                <Border x:Name="PART_Indicator" HorizontalAlignment="Left"
+                                        Background="{TemplateBinding Foreground}" CornerRadius="4" />
+                            </Grid>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Page.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="Transparent">
-        <StackPanel Margin="26,18,26,24">
+        <StackPanel Margin="32,24,32,32">
 
             <!-- 页头 -->
-            <Grid Margin="2,0,0,18">
+            <Grid Margin="2,0,0,30">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel>
-                    <TextBlock Text="系统仪表盘" FontSize="24" FontWeight="Bold"
+                    <TextBlock Text="系统概览" FontSize="32" FontWeight="SemiBold"
                                Foreground="{StaticResource TextPrimaryBrush}" />
-                    <TextBlock Text="实时掌握系统健康状态，所有操作可预览、可回滚"
-                               FontSize="12.5" Margin="2,5,0,0"
+                    <TextBlock Text="查看磁盘空间，按需清理与迁移"
+                               FontSize="16" Margin="2,5,0,0"
                                Foreground="{StaticResource TextMutedBrush}" />
                 </StackPanel>
+                <Border Grid.Column="1" VerticalAlignment="Top" BorderBrush="{StaticResource AccentBrush}"
+                        BorderThickness="1" CornerRadius="10" Padding="12,8">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="Desktop24" FontSize="18" Margin="0,0,8,0" Foreground="{StaticResource AccentBrush}" />
+                        <TextBlock Text="本机运行" FontSize="14" Foreground="{StaticResource AccentBrightBrush}" />
+                    </StackPanel>
+                </Border>
             </Grid>
 
             <Grid x:Name="MainGrid">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="384" />
-                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="1.2*" />
+                    <ColumnDefinition Width="2*" />
                 </Grid.ColumnDefinitions>
 
                 <!-- ===== 健康分主卡片 ===== -->
-                <Border Style="{StaticResource TechCard}" Margin="0,0,14,0">
+                <Border x:Name="HealthCard" Style="{StaticResource TechCard}" Background="#131C25" BorderBrush="{StaticResource StrokeBrush}" Margin="0,0,14,0">
                     <StackPanel>
-                        <Grid Height="248">
+                        <Grid Height="218">
                             <!-- 闭合整环仪表盘 -->
-                            <ctrl:RingProgress Margin="6"
-                                               Thickness="13"
+                            <ctrl:RingProgress Margin="6" Width="210" Height="210"
+                                               Thickness="9" TrackColor="{StaticResource StrokeBrush}"
                                                IsIndeterminate="{Binding IsScanning}"
                                                Value="{Binding HealthScore}">
                                 <ctrl:RingProgress.ForegroundColor>
                                     <Binding Path="ScoreBrush" />
                                 </ctrl:RingProgress.ForegroundColor>
-                                <ctrl:RingProgress.Effect>
-                                    <DropShadowEffect Color="{Binding ScoreGlow}"
-                                                      BlurRadius="22" ShadowDepth="0" Opacity="0.7" />
-                                </ctrl:RingProgress.Effect>
                             </ctrl:RingProgress>
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding CenterDisplay}"
-                                           FontSize="62" FontWeight="Bold"
-                                           Foreground="{Binding ScoreBrush}" />
+                                           FontSize="56" FontWeight="SemiBold"
+                                           Foreground="{StaticResource TextPrimaryBrush}" />
                                 <TextBlock Text="{Binding Rating}"
                                            FontSize="13.5" Margin="0,2,0,0"
                                            Foreground="{StaticResource TextSecondaryBrush}" />
                             </StackPanel>
                         </Grid>
 
-                        <TextBlock Text="{Binding StatusLine}" TextWrapping="Wrap"
-                                   TextAlignment="Center" FontSize="12.5"
-                                   Foreground="{StaticResource TextMutedBrush}" />
+                        <Grid Height="34">
+                            <TextBlock Text="{Binding StatusLine}" ToolTip="{Binding StatusLine}" TextWrapping="Wrap"
+                                       TextTrimming="CharacterEllipsis" TextAlignment="Center" FontSize="14"
+                                       VerticalAlignment="Center" Foreground="{StaticResource TextMutedBrush}">
+                                <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsScanning}" Value="True"><Setter Property="Visibility" Value="Hidden" /></DataTrigger>
+                                </Style.Triggers></Style></TextBlock.Style>
+                            </TextBlock>
+                            <StackPanel VerticalAlignment="Center">
+                                <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Hidden" /><Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsScanning}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                </Style.Triggers></Style></StackPanel.Style>
+                                <TextBlock Text="{Binding ScanPhase}" ToolTip="{Binding ScanPhase}" TextTrimming="CharacterEllipsis" MaxHeight="20" FontSize="14" Foreground="{StaticResource AccentBrightBrush}" />
+                                <ProgressBar Style="{StaticResource DiskCapacityBar}" Margin="0,6,0,0" Minimum="0" Maximum="100" Value="{Binding ScanPercent, Mode=OneWay}" />
+                            </StackPanel>
+                        </Grid>
+                        <Button Margin="0,8,0,0">
+                            <Button.Style><Style TargetType="Button" BasedOn="{StaticResource GlowButton}">
+                                <Setter Property="Content" Value="开始体检" /><Setter Property="Command" Value="{Binding QuickScanCommand}" />
+                                <Style.Triggers><DataTrigger Binding="{Binding IsScanning}" Value="True">
+                                    <Setter Property="Content" Value="取消体检" /><Setter Property="Command" Value="{Binding CancelScanCommand}" />
+                                </DataTrigger></Style.Triggers>
+                            </Style></Button.Style>
+                        </Button>
 
-                        <!-- 扫描进度 -->
-                        <StackPanel Margin="0,12,0,0"
-                                    Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="{Binding ScanPhase}" FontSize="12"
-                                       Foreground="{StaticResource AccentBrightBrush}" />
-                            <ProgressBar Height="6" Margin="0,6,0,0"
-                                         Minimum="0" Maximum="100"
-                                         Value="{Binding ScanPercent, Mode=OneWay}" />
-                        </StackPanel>
-
-                        <Button Style="{StaticResource GlowButton}"
-                                Content="一键体检" Margin="0,16,0,0"
-                                Command="{Binding QuickScanCommand}" />
-                        <Button Content="取消体检" Command="{Binding CancelScanCommand}" Margin="0,8,0,0" Style="{StaticResource GhostButton}" />
                     </StackPanel>
                 </Border>
 
                 <!-- ===== 状态卡片 2×2 ===== -->
-        <UniformGrid Grid.Column="1" Rows="2" Columns="2">
-
-            <Border Style="{StaticResource TechCard}" Margin="7">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Border Width="46" Height="46" CornerRadius="12"
-                            Background="#22FF4D62">
-                        <ui:SymbolIcon Symbol="ErrorCircle24" Width="22" Height="22"
-                                       Foreground="{StaticResource DangerBrush}" />
-                    </Border>
-                    <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding RiskDisplay}" FontSize="27" FontWeight="Bold"
-                                   Foreground="{StaticResource TextPrimaryBrush}" />
-                        <TextBlock Text="待处理风险项" FontSize="12"
-                                   Foreground="{StaticResource TextMutedBrush}" />
-                    </StackPanel>
-                </Grid>
-            </Border>
-
-            <Border Style="{StaticResource TechCard}" Margin="7">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Border Width="46" Height="46" CornerRadius="12"
-                            Background="#22FFB23E">
-                        <ui:SymbolIcon Symbol="Storage24" Width="22" Height="22"
-                                       Foreground="{StaticResource WarningBrush}" />
-                    </Border>
-                    <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding RecoverableDisplay}"
-                                   FontSize="25" FontWeight="Bold"
-                                   Foreground="{StaticResource TextPrimaryBrush}" />
-                        <TextBlock Text="可释放空间" FontSize="12"
-                                   Foreground="{StaticResource TextMutedBrush}" />
-                    </StackPanel>
-                </Grid>
-            </Border>
-
-            <Border Style="{StaticResource TechCard}" Margin="7">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Border Width="46" Height="46" CornerRadius="12"
-                            Background="#2218C0FF">
-                        <ui:SymbolIcon Symbol="Apps24" Width="22" Height="22"
-                                       Foreground="{StaticResource AccentBrush}" />
-                    </Border>
-                    <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding SoftwareDisplay}" FontSize="27" FontWeight="Bold"
-                                   Foreground="{StaticResource TextPrimaryBrush}" />
-                        <TextBlock Text="已安装软件" FontSize="12"
-                                   Foreground="{StaticResource TextMutedBrush}" />
-                    </StackPanel>
-                </Grid>
-            </Border>
-
-            <Border Style="{StaticResource TechCard}" Margin="7">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Border Width="46" Height="46" CornerRadius="12"
-                            Background="#2223E3A0">
-                        <ui:SymbolIcon Symbol="CheckmarkCircle24" Width="22" Height="22"
-                                       Foreground="{StaticResource SuccessBrush}" />
-                    </Border>
-                    <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding CDriveFreeDisplay}"
-                                   FontSize="25" FontWeight="Bold"
-                                   Foreground="{StaticResource TextPrimaryBrush}" />
-                        <TextBlock Text="C 盘可用空间" FontSize="12"
-                                   Foreground="{StaticResource TextMutedBrush}" />
-                    </StackPanel>
-                </Grid>
-            </Border>
-
-        </UniformGrid>
+        <UniformGrid Grid.Column="1" Rows="2" Columns="2"><Border x:Name="MetricRisk" Style="{StaticResource DashboardMetricCard}" Margin="8,0,0,16" Padding="24"><StackPanel><StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Warning24" FontSize="24" Width="28" Height="28" Margin="0,0,12,0" Foreground="{StaticResource WarningBrush}" /><TextBlock Text="待优化项目" FontSize="18" TextWrapping="Wrap" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{StaticResource TextPrimaryBrush}" /></StackPanel><Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="48,16,0,0"><TextBlock FontSize="44" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"><Run Text="{Binding RiskDisplay, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding RiskUnit, Mode=OneWay}" FontSize="22" /></TextBlock></Viewbox></StackPanel></Border>
+<Border x:Name="MetricCapacity" Style="{StaticResource DashboardMetricCard}" Margin="8,0,0,16" Padding="24"><StackPanel><StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Broom24" FontSize="24" Width="28" Height="28" Margin="0,0,12,0" Foreground="{StaticResource AccentBrush}" /><TextBlock Text="可清理空间" FontSize="18" TextWrapping="Wrap" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{StaticResource TextPrimaryBrush}" /></StackPanel><Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="48,16,0,0"><TextBlock FontSize="44" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"><Run Text="{Binding RecoverableNumber, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding RecoverableUnit, Mode=OneWay}" FontSize="22" /></TextBlock></Viewbox></StackPanel></Border>
+<Border x:Name="MetricSoftware" Style="{StaticResource DashboardMetricCard}" Margin="8,0,0,16" Padding="24"><StackPanel><StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Apps24" FontSize="24" Width="28" Height="28" Margin="0,0,12,0" Foreground="{StaticResource AccentBrush}" /><TextBlock Text="已安装软件" FontSize="18" TextWrapping="Wrap" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{StaticResource TextPrimaryBrush}" /></StackPanel><Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="48,16,0,0"><TextBlock FontSize="44" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"><Run Text="{Binding SoftwareDisplay, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding SoftwareUnit, Mode=OneWay}" FontSize="22" /></TextBlock></Viewbox></StackPanel></Border>
+<Border x:Name="MetricStartup" Style="{StaticResource DashboardMetricCard}" Margin="8,0,0,16" Padding="24"><StackPanel><StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Power24" FontSize="24" Width="28" Height="28" Margin="0,0,12,0" Foreground="{StaticResource AccentBrush}" /><TextBlock Text="启动项目" ToolTip="{Binding StartupHint}" FontSize="18" TextWrapping="Wrap" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{StaticResource TextPrimaryBrush}" /></StackPanel><Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="48,16,0,0"><TextBlock FontSize="44" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"><Run Text="{Binding StartupNumber, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding StartupUnit, Mode=OneWay}" FontSize="22" /></TextBlock></Viewbox></StackPanel></Border></UniformGrid>
             </Grid>
 
             <!-- ===== 快捷功能入口 ===== -->
-            <TextBlock Text="快捷功能" Style="{StaticResource SectionTitle}" Margin="2,22,0,10" />
-            <ItemsControl ItemsSource="{Binding Entries}">
+            <Expander Header="查看完整体检说明" Margin="0,16,0,0"
+                      Background="{StaticResource CardBrush}" Foreground="{StaticResource TextPrimaryBrush}"
+                      BorderBrush="{StaticResource StrokeSoftBrush}" FontSize="14"
+                      Visibility="{Binding HasStatusDetails, Converter={StaticResource BoolToVis}}">
+                <TextBox Text="{Binding StatusLine, Mode=OneWay}" Style="{StaticResource ReadOnlyDetails}"
+                         behaviors:ScrollBoundaryBehavior.TransferWheelAtBoundary="True"
+                         MaxHeight="160" VerticalScrollBarVisibility="Auto" Margin="0,8,0,0"
+                         AutomationProperties.Name="完整体检说明，可选中复制" />
+            </Expander>
+            <Border x:Name="DiskSection" Style="{StaticResource TechCard}" Margin="0,24,0,0" ToolTip="{Binding DiskStatus}">
+                <StackPanel>
+                    <TextBlock Text="磁盘空间" Style="{StaticResource SectionTitle}" FontSize="22" />
+                    <TextBlock Text="{Binding DiskStatus}" Foreground="{StaticResource TextMutedBrush}"
+                               FontSize="13" Margin="0,6,0,0">
+                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers><DataTrigger Binding="{Binding Disks.Count}" Value="0"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
+                        </Style></TextBlock.Style>
+                    </TextBlock>
+                    <ItemsControl ItemsSource="{Binding Disks}" Margin="0,16,0,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{StaticResource CardAltBrush}" BorderBrush="{StaticResource StrokeSoftBrush}"
+                                        BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,12,0">
+                                    <StackPanel>
+                                        <Grid>
+                                            <StackPanel Orientation="Horizontal">
+                                                <ui:SymbolIcon Symbol="Storage24" FontSize="22" Margin="0,0,12,0"
+                                                               Foreground="{StaticResource TextSecondaryBrush}" />
+                                                <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold"
+                                                           Foreground="{StaticResource TextPrimaryBrush}" />
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding PercentText}" HorizontalAlignment="Right" FontSize="18"
+                                                       Foreground="{StaticResource TextPrimaryBrush}" />
+                                        </Grid>
+                                        <TextBlock Text="{Binding CapacityText}" FontSize="13" Margin="0,10,0,12"
+                                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding UsedPercent, Mode=OneWay}"
+                                                     Style="{StaticResource DiskCapacityBar}" AutomationProperties.Name="磁盘已用比例" />
+                                        <TextBlock Text="{Binding FreeText}" FontSize="13" Margin="0,10,0,0"
+                                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource TechCard}" Margin="0,24,0,0">
+            <StackPanel>
+            <TextBlock Text="常用操作" Style="{StaticResource SectionTitle}" FontSize="22" Margin="0,0,0,16" />
+            <ItemsControl x:Name="QuickEntries" ItemsSource="{Binding Entries}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <UniformGrid Rows="1" Columns="5" />
+                        <UniformGrid Rows="1" Columns="4" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Button Command="{Binding DataContext.NavigateCommand,
                                   RelativeSource={RelativeSource AncestorType=Page}}"
-                                CommandParameter="{Binding}"
-                                Margin="6,0" Cursor="Hand" Background="Transparent"
+                                CommandParameter="{Binding}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                AutomationProperties.Name="{Binding Title}" ToolTip="{Binding Subtitle}"
+                                Margin="0,0,12,0" Cursor="Hand" Background="Transparent"
                                 BorderThickness="0" Padding="0">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
                                     <Border x:Name="Card" Style="{StaticResource TechCard}" Padding="16">
-                                        <StackPanel>
-                                            <Border Width="42" Height="42" CornerRadius="11"
-                                                    Background="#2018C0FF">
-                                                <ui:SymbolIcon Symbol="{Binding Icon}" Width="20" Height="20"
-                                                               Foreground="{StaticResource AccentBrush}" />
-                                            </Border>
+                                        <Grid MinHeight="84">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="32" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="12" />
+                                            </Grid.ColumnDefinitions>
+                                            <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="28" Width="28" Height="28"
+                                                           VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{StaticResource AccentBrush}" />
+                                            <StackPanel Grid.Column="1" Margin="12,0,8,0">
                                             <TextBlock Text="{Binding Title}" FontWeight="SemiBold"
-                                                       FontSize="14" Margin="0,12,0,2"
+                                                       FontSize="16" Margin="0,0,0,10" TextWrapping="Wrap"
                                                        Foreground="{StaticResource TextPrimaryBrush}" />
-                                            <TextBlock Text="{Binding Subtitle}" FontSize="11.5"
+                                            <TextBlock Text="{Binding Subtitle}" FontSize="14"
                                                        TextWrapping="Wrap"
                                                        Foreground="{StaticResource TextMutedBrush}" />
-                                        </StackPanel>
+                                            </StackPanel>
+                                            <ui:SymbolIcon Grid.Column="2" Symbol="ChevronRight24" FontSize="12"
+                                                           VerticalAlignment="Center" Foreground="{StaticResource TextMutedBrush}" />
+                                        </Grid>
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
                                             <Setter TargetName="Card" Property="Background" Value="{StaticResource CardAltBrush}" />
                                             <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                            <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                            <Setter TargetName="Card" Property="Background" Value="{StaticResource CardAltBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter TargetName="Card" Property="Background" Value="{StaticResource ElevatedBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsEnabled" Value="False">
+                                            <Setter TargetName="Card" Property="Opacity" Value="0.5" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -204,6 +227,8 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+            </StackPanel>
+            </Border>
 
         </StackPanel>
     </ScrollViewer>

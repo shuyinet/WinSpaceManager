@@ -46,12 +46,16 @@ public sealed class VisualizationService : IVisualizationService
         string rootPath,
         IProgress<ScanProgress>? progress,
         CancellationToken ct)
+        => Task.Run(() => ScanCore(rootPath, progress, ct), ct);
+
+    private TreemapNode ScanCore(string rootPath, IProgress<ScanProgress>? progress, CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
         var normalized = FileUtilities.Normalize(rootPath);
 
         if (File.Exists(normalized))
         {
-            return Task.FromResult(BuildFileNode(normalized));
+            return BuildFileNode(normalized);
         }
         if (!Directory.Exists(normalized))
         {
@@ -62,7 +66,8 @@ public sealed class VisualizationService : IVisualizationService
         var node = ScanDirectory(normalized, progress, ref scanned, ct);
         node = node with { Name = normalized };
         progress?.Report(new ScanProgress(ScanPhase.Done, scanned, null, null, null));
-        return Task.FromResult(node);
+        ct.ThrowIfCancellationRequested();
+        return node;
     }
 
     private TreemapNode ScanDirectory(
@@ -111,6 +116,8 @@ public sealed class VisualizationService : IVisualizationService
             directBytes += size;
             fileCount++;
             scanned++;
+            if (scanned % 500 == 0)
+                progress?.Report(new ScanProgress(ScanPhase.Sizing, scanned, null, null, file));
 
             childNodes.Add(new TreemapNode(
                 Path.GetFileName(file),

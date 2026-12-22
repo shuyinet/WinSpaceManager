@@ -1,0 +1,79 @@
+{
+  "regions": [
+    {
+      "name": "MetricRisk",
+      "meanAbsoluteRgbDifference": 19.295130191272623,
+      "referenceRectangle": [
+        742,
+        175,
+        346,
+        151
+      ],
+      "actualRectangle": [
+        454,
+        120,
+        337,
+        154
+      ]
+    },
+    {
+      "name": "MetricCapacity",
+      "meanAbsoluteRgbDifference": 25.44456433773941,
+      "referenceRectangle": [
+        1106,
+        175,
+        354,
+        151
+      ],
+      "actualRectangle": [
+        799,
+        120,
+        337,
+        154
+      ]
+    },
+    {
+      "name": "MetricSoftware",
+      "meanAbsoluteRgbDifference": 21.497450126530246,
+      "referenceRectangle": [
+        742,
+        348,
+        346,
+        182
+      ],
+      "actualRectangle": [
+        454,
+        290,
+        337,
+        154
+      ]
+    },
+    {
+      "name": "MetricStartup",
+      "meanAbsoluteRgbDifference": 19.599836859480778,
+      "referenceRectangle": [
+        1106,
+        348,
+        354,
+        182
+      ],
+      "actualRectangle": [
+        799,
+        290,
+        337,
+        154
+      ]
+    }
+  ],
+  "referencePath": "docs/ui/dashboard-refined-v2.png",
+  "actualPath": "docs/ui/dashboard-render-result.png",
+  "cropLeft": 272,
+  "cropTop": 50,
+  "referenceWidth": 1487,
+  "referenceHeight": 1058,
+  "actualWidth": 1168,
+  "actualHeight": 960,
+  "meanAbsoluteRgbDifference": 18.083813736681886,
+  "fractionWithinEightPerChannel": 0.36589701055936075,
+  "note": "Reference content crop aligned by nearest-neighbor sampling, no image altered. Ignores title bar/sidebar. Different aspect ratios, typography rasterization, sample data, gradients and geometry all affect this number. Not a quality score or proof of pixel equality."
+}

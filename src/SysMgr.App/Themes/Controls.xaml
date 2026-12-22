@@ -4,6 +4,20 @@
                     xmlns:conv="clr-namespace:SysMgr.App.Converters">
 
     <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    <Style x:Key="ReadOnlyDetails" TargetType="TextBox">
+        <Setter Property="IsReadOnly" Value="True" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Background" Value="{StaticResource LayerBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource StrokeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="12" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="SelectionBrush" Value="{StaticResource AccentDeepBrush}" />
+        <Setter Property="SelectionOpacity" Value="0.65" />
+        <Setter Property="CaretBrush" Value="{StaticResource AccentBrush}" />
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+    </Style>
     <conv:BytesFormatter x:Key="BytesFormatterStatic" />
     <conv:IconPathToImageConverter x:Key="IconToImage" />
 
@@ -12,14 +26,8 @@
         <Setter Property="Background" Value="{StaticResource CardBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource StrokeSoftBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="14" />
-        <Setter Property="Padding" Value="18" />
-        <Setter Property="Effect">
-            <Setter.Value>
-                <DropShadowEffect Color="#000000" BlurRadius="24" ShadowDepth="3"
-                                  Opacity="0.45" Direction="270" />
-            </Setter.Value>
-        </Setter>
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="20" />
     </Style>
 
     <Style x:Key="TechCardAlt" TargetType="Border" BasedOn="{StaticResource TechCard}">
@@ -29,54 +37,46 @@
     <!-- ============ 页头文字 ============ -->
     <Style x:Key="PageTitle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="26" />
-        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
     </Style>
 
     <Style x:Key="PageSubtitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="14" />
         <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
         <Setter Property="Margin" Value="2,4,0,0" />
     </Style>
 
     <Style x:Key="SectionTitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontSize" Value="18" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
     </Style>
 
     <!-- ============ 发光主按钮（标准 WPF Button） ============ -->
-    <Style x:Key="GlowButton" TargetType="Button">
-        <Setter Property="Foreground" Value="#031522" />
+    <Style x:Key="GlowButton" TargetType="Button"><Setter Property="MinWidth" Value="96" />
+        <Setter Property="Foreground" Value="#10241F" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Height" Value="38" />
+        <Setter Property="Height" Value="40" />
         <Setter Property="Padding" Value="18,0" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="B" CornerRadius="9" Background="{StaticResource AccentGradient}">
-                        <Border.Effect>
-                            <DropShadowEffect x:Name="Glow" Color="{StaticResource AccentColor}"
-                                              BlurRadius="18" ShadowDepth="0" Opacity="0.55" />
-                        </Border.Effect>
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Border x:Name="B" CornerRadius="8" Background="{StaticResource AccentBrush}"
+                            BorderBrush="Transparent" BorderThickness="2">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Trigger.EnterActions>
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="Glow"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         To="0.95" Duration="0:0:0.18" />
-                                        <DoubleAnimation Storyboard.TargetName="Glow"
-                                                         Storyboard.TargetProperty="BlurRadius"
-                                                         To="28" Duration="0:0:0.18" />
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </Trigger.EnterActions>
+                            <Setter TargetName="B" Property="Background" Value="{StaticResource AccentBrightBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="B" Property="Background" Value="{StaticResource AccentDeepBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="B" Property="BorderBrush" Value="{StaticResource TextPrimaryBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="B" Property="Opacity" Value="0.4" />
@@ -88,10 +88,10 @@
     </Style>
 
     <!-- 幽灵按钮（描边） -->
-    <Style x:Key="GhostButton" TargetType="Button">
+    <Style x:Key="GhostButton" TargetType="Button"><Setter Property="MinWidth" Value="96" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
         <Setter Property="FontSize" Value="13.5" />
-        <Setter Property="Height" Value="36" />
+        <Setter Property="Height" Value="40" />
         <Setter Property="Padding" Value="16,0" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
@@ -99,7 +99,7 @@
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="B" CornerRadius="9" Background="#10FFFFFF"
                             BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -130,7 +130,7 @@
                         <Border.Effect>
                             <DropShadowEffect Color="#FF4D62" BlurRadius="16" ShadowDepth="0" Opacity="0.4" />
                         </Border.Effect>
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">

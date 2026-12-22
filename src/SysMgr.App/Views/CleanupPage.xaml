@@ -7,8 +7,8 @@
     <Page.Resources>
         <!-- 垃圾卡片：整卡可勾选；选中描边高亮 + 角标勾选，未选保持可读（不整体变暗） -->
         <Style x:Key="JunkTile" TargetType="CheckBox">
-            <Setter Property="Width" Value="192" />
-            <Setter Property="Height" Value="100" />
+            <Setter Property="Width" Value="232" />
+            <Setter Property="Height" Value="120" />
             <Setter Property="Margin" Value="0,0,12,12" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="ToolTipService.ShowDuration" Value="20000" />
@@ -16,8 +16,8 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
                         <Grid>
-                            <Border x:Name="B" CornerRadius="12" Padding="13,12"
-                                    Background="#0EFFFFFF" BorderBrush="#1CFFFFFF" BorderThickness="1">
+                            <Border x:Name="B" CornerRadius="10" Padding="16"
+                                    Background="{StaticResource CardBrush}" BorderBrush="{StaticResource StrokeBrush}" BorderThickness="1">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
@@ -26,7 +26,7 @@
                                     <Border Width="42" Height="42" CornerRadius="11" VerticalAlignment="Top"
                                             Background="{Binding AccentSoftBrush}">
                                         <Grid>
-                                            <ui:SymbolIcon Symbol="{Binding Icon}" Width="21" Height="21"
+                                            <ui:SymbolIcon Symbol="{Binding Icon}" Width="24" Height="24" FontSize="24"
                                                            Foreground="{Binding AccentBrush}"
                                                            Visibility="{Binding IsNotCleaning, Converter={StaticResource BoolToVis}}" />
                                             <ui:ProgressRing Width="20" Height="20" IsIndeterminate="True"
@@ -35,15 +35,15 @@
                                         </Grid>
                                     </Border>
                                     <StackPanel Grid.Column="1" Margin="11,1,0,0">
-                                        <TextBlock x:Name="NameText" Text="{Binding Name}" FontSize="13"
+                                        <TextBlock x:Name="NameText" Text="{Binding Name}" FontSize="14"
                                                    FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                                    Foreground="{StaticResource TextPrimaryBrush}" />
-                                        <TextBlock Text="{Binding MetaText}" FontSize="11" Margin="0,3,0,0"
+                                        <TextBlock Text="{Binding MetaText}" FontSize="14" Margin="0,3,0,0"
                                                    Foreground="{StaticResource TextMutedBrush}" />
                                         <Border CornerRadius="6" Padding="6,1" Margin="0,7,0,0"
                                                 HorizontalAlignment="Left"
                                                 Background="{Binding AccentSoftBrush}">
-                                            <TextBlock Text="{Binding SizeText}" FontSize="11.5" FontWeight="SemiBold"
+                                            <TextBlock Text="{Binding SizeText}" FontSize="16" FontWeight="SemiBold"
                                                        Foreground="{Binding AccentBrush}" />
                                         </Border>
                                     </StackPanel>
@@ -57,8 +57,8 @@
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="B" Property="Background" Value="#1AFFFFFF" />
-                                <Setter TargetName="B" Property="BorderBrush" Value="#40FFFFFF" />
+                                <Setter TargetName="B" Property="Background" Value="{StaticResource CardAltBrush}" />
+                                <Setter TargetName="B" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="B" Property="Background" Value="{Binding AccentSoftBrush}" />
@@ -82,14 +82,14 @@
                   HorizontalScrollBarVisibility="Disabled" Background="Transparent"
                   AutomationProperties.AutomationId="cleanup-scroll"
                   PreviewMouseWheel="PageScroll_PreviewMouseWheel">
-        <StackPanel Margin="26,18,26,24">
+        <StackPanel Margin="32,24,32,32">
 
             <!-- ===== 页头 ===== -->
             <StackPanel Margin="2,0,0,16">
-                <TextBlock Text="C盘清理" FontSize="24" FontWeight="Bold"
+                <TextBlock Text="C 盘清理" FontSize="32" FontWeight="SemiBold"
                            Foreground="{StaticResource TextPrimaryBrush}" />
                 <TextBlock Text="检查系统垃圾、应用缓存与浏览器数据，按分类查看和选择；清理前可预览确认"
-                           FontSize="12.5" Margin="2,5,0,0" Foreground="{StaticResource TextMutedBrush}" />
+                           FontSize="14" Margin="2,5,0,0" Foreground="{StaticResource TextMutedBrush}" />
             </StackPanel>
 
             <!-- ===== 汇总横幅 ===== -->
@@ -106,36 +106,36 @@
 
                     <Border Width="52" Height="52" CornerRadius="13" Margin="0,0,16,0"
                             Background="#1A18C0FF" VerticalAlignment="Center">
-                        <ui:SymbolIcon Symbol="Broom24" Width="27" Height="27"
+                        <ui:SymbolIcon Symbol="Broom24" FontSize="27" Width="27" Height="27"
                                        Foreground="{StaticResource AccentBrightBrush}" />
                     </Border>
 
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <WrapPanel>
-                            <TextBlock Text="{Binding TotalLabel}" FontSize="13" Margin="0,0,8,0"
+                            <TextBlock Text="{Binding TotalLabel}" FontSize="14" Margin="0,0,8,0"
                                        Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Bottom" />
                             <TextBlock Text="{Binding TotalText}" FontSize="24" FontWeight="Bold"
                                        Foreground="{StaticResource AccentBrightBrush}" VerticalAlignment="Bottom" />
-                            <TextBlock Text="已选" FontSize="13" Margin="18,0,8,0"
+                            <TextBlock Text="已选" FontSize="14" Margin="18,0,8,0"
                                        Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Bottom" />
                             <TextBlock Text="{Binding SelectedText}" FontSize="17" FontWeight="SemiBold"
                                        Foreground="{StaticResource WarningBrush}" VerticalAlignment="Bottom" />
-                            <TextBlock Text="{Binding SelectedCount, StringFormat=' · {0} 项'}" FontSize="12"
+                            <TextBlock Text="{Binding SelectedCount, StringFormat=' · {0} 项'}" FontSize="14"
                                        Margin="6,0,0,0" Foreground="{StaticResource TextMutedBrush}"
                                        VerticalAlignment="Bottom" />
                         </WrapPanel>
-                        <TextBox Text="{Binding StatusText, Mode=OneWay}" FontSize="12" Margin="0,7,0,0" IsReadOnly="True"
+                        <TextBox Text="{Binding StatusText, Mode=OneWay}" FontSize="14" Margin="0,7,0,0" IsReadOnly="True"
                                  BorderThickness="0" Background="Transparent" Padding="0" VerticalScrollBarVisibility="Auto"
                                  MaxHeight="60" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"
                                  ToolTip="可选中并复制操作结果和恢复记录编号" />
                         <TextBlock Text="{Binding ScanCurrentPath}" ToolTip="{Binding ScanCurrentPath}"
-                                   TextTrimming="CharacterEllipsis" FontSize="11" Margin="0,4,0,0"
+                                   TextTrimming="CharacterEllipsis" FontSize="14" Margin="0,4,0,0"
                                    Foreground="{StaticResource TextMutedBrush}"
                                    Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}"
                                    AutomationProperties.Name="当前扫描位置" />
                         <Expander Header="扫描范围详情" Margin="0,8,0,0"
                                   Visibility="{Binding HasScanCoverageDetails, Converter={StaticResource BoolToVis}}">
-                            <TextBox Text="{Binding ScanCoverageDetails, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
+                            <TextBox Text="{Binding ScanCoverageDetails, Mode=OneWay}" Style="{StaticResource ReadOnlyDetails}"
                                      behaviors:ScrollBoundaryBehavior.TransferWheelAtBoundary="True"
                                      MaxHeight="180" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0"
                                      ToolTip="可选中并复制未完成检查的原因和路径样本"
@@ -143,7 +143,7 @@
                         </Expander>
                         <Expander Header="清理执行详情" Margin="0,8,0,0"
                                   Visibility="{Binding HasExecutionDetails, Converter={StaticResource BoolToVis}}">
-                            <TextBox Text="{Binding ExecutionDetails, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
+                            <TextBox Text="{Binding ExecutionDetails, Mode=OneWay}" Style="{StaticResource ReadOnlyDetails}"
                                      behaviors:ScrollBoundaryBehavior.TransferWheelAtBoundary="True"
                                      MaxHeight="180" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0"
                                      ToolTip="可选中并复制完整提示和路径"
@@ -155,14 +155,14 @@
                         <ui:ProgressRing Width="24" Height="24" Margin="0,0,12,0" VerticalAlignment="Center"
                                          IsIndeterminate="{Binding IsBusy}"
                                          Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
-                        <Button Style="{StaticResource GhostButton}" Content="取消扫描" Height="36"
+                        <Button Style="{StaticResource GhostButton}" Content="取消扫描" Height="40"
                                 Command="{Binding CancelCommand}" Margin="0,0,8,0"
                                 Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}" />
-                        <Button Style="{StaticResource GhostButton}" Content="{Binding CancelCleanButtonText}" Height="36"
+                        <Button Style="{StaticResource GhostButton}" Content="{Binding CancelCleanButtonText}" Height="40"
                                 Command="{Binding CancelCleanCommand}" Margin="0,0,8,0"
                                 Visibility="{Binding IsCleaning, Converter={StaticResource BoolToVis}}"
                                 AutomationProperties.AutomationId="cleanup-cancel-clean" />
-                        <Button Style="{StaticResource GhostButton}" Content="{Binding ScanButtonText}" Height="36"
+                        <Button Style="{StaticResource GhostButton}" Content="{Binding ScanButtonText}" Height="40"
                                 Command="{Binding ScanCommand}" Margin="0,0,8,0"
                                 AutomationProperties.AutomationId="cleanup-scan" />
                         <Button Style="{StaticResource GlowButton}" Content="{Binding CleanButtonText}" Height="40"
@@ -179,7 +179,7 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="扫描范围" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"
+                    <TextBlock Text="扫描范围" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
                                Margin="0,0,18,0" Foreground="{StaticResource TextPrimaryBrush}" />
                     <WrapPanel Grid.Column="1" VerticalAlignment="Center">
                         <CheckBox Content="系统垃圾" IsChecked="{Binding ScanSystemJunk}" Margin="0,0,20,0" />
@@ -202,12 +202,12 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="清理分类" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"
+                <TextBlock Text="清理分类" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"
                            Foreground="{StaticResource TextPrimaryBrush}" />
-                <TextBlock Grid.Column="1" Text="按分类汇总；取消勾选可保留该项" FontSize="12" Margin="10,2,0,0"
+                <TextBlock Grid.Column="1" Text="按分类汇总；取消勾选可保留该项" FontSize="14" Margin="10,2,0,0"
                            VerticalAlignment="Center" Foreground="{StaticResource TextMutedBrush}" />
                 <Button Grid.Column="2" Style="{StaticResource GhostButton}" Content="一键清理（默认项）"
-                        Height="30" FontSize="12" Padding="12,0"
+                        Height="36" FontSize="14" Padding="12,0"
                         Command="{Binding OneClickCleanCommand}" />
             </Grid>
 
@@ -215,9 +215,9 @@
             <Border Style="{StaticResource TechCard}" Padding="26" Margin="0,0,0,12"
                     Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}">
                 <StackPanel HorizontalAlignment="Center">
-                    <ui:SymbolIcon Symbol="Broom24" Width="32" Height="32"
+                    <ui:SymbolIcon Symbol="Broom24" FontSize="32" Width="32" Height="32"
                                    Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" />
-                    <TextBlock Text="{Binding EmptyHintText}" Margin="0,10,0,0" FontSize="13"
+                    <TextBlock Text="{Binding EmptyHintText}" Margin="0,10,0,0" FontSize="14"
                                HorizontalAlignment="Center" Foreground="{StaticResource TextMutedBrush}" />
                 </StackPanel>
             </Border>
@@ -239,7 +239,7 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
 
-                                    <Border Width="30" Height="30" CornerRadius="8" VerticalAlignment="Center"
+                                    <Border Width="30" Height="36" CornerRadius="8" VerticalAlignment="Center"
                                             Background="{Binding AccentSoftBrush}">
                                         <ui:SymbolIcon Symbol="{Binding Icon}" Width="16" Height="16"
                                                        Foreground="{Binding AccentBrush}" />
@@ -257,11 +257,11 @@
                                         </Border>
                                     </StackPanel>
 
-                                    <CheckBox Grid.Column="3" Content="全选" FontSize="12" VerticalAlignment="Center"
+                                    <CheckBox Grid.Column="3" Content="全选" FontSize="14" VerticalAlignment="Center"
                                               Margin="0,0,16,0" IsChecked="{Binding IsAllSelected, Mode=TwoWay}"
                                               IsEnabled="{Binding DataContext.CanEditSelection, RelativeSource={RelativeSource AncestorType=Page}}" />
 
-                                    <TextBlock Grid.Column="4" Text="{Binding SummaryText}" FontSize="12"
+                                    <TextBlock Grid.Column="4" Text="{Binding SummaryText}" FontSize="14"
                                                VerticalAlignment="Center" Margin="0,0,6,0"
                                                Foreground="{StaticResource TextMutedBrush}" />
 
@@ -313,7 +313,7 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <TextBlock Margin="2,4,0,0" FontSize="12" TextWrapping="Wrap"
+            <TextBlock Margin="2,4,0,0" FontSize="14" TextWrapping="Wrap"
                        Foreground="{StaticResource TextMutedBrush}"
                        Text="提示：可重建缓存通常默认选择；备份、安装包和隐私数据请先确认。清理前可预览具体位置。" />
         </StackPanel>

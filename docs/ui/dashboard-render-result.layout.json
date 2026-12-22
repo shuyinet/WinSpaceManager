@@ -1,0 +1,56 @@
+{
+  "width": 1168,
+  "height": 960,
+  "scale": 1,
+  "mode": "result",
+  "bounds": {
+    "MainGrid": {
+      "x": 32,
+      "y": 120,
+      "width": 1104,
+      "height": 340.8
+    },
+    "HealthCard": {
+      "x": 32,
+      "y": 120,
+      "width": 400,
+      "height": 340.8
+    },
+    "DiskSection": {
+      "x": 32,
+      "y": 484.8,
+      "width": 1104,
+      "height": 216.8
+    },
+    "QuickEntries": {
+      "x": 52.8,
+      "y": 790.4,
+      "width": 1062.4,
+      "height": 117.6
+    },
+    "MetricRisk": {
+      "x": 454.4,
+      "y": 120,
+      "width": 336.8,
+      "height": 154.4
+    },
+    "MetricCapacity": {
+      "x": 799.2,
+      "y": 120,
+      "width": 336.8,
+      "height": 154.4
+    },
+    "MetricSoftware": {
+      "x": 454.4,
+      "y": 290.4,
+      "width": 336.8,
+      "height": 154.4
+    },
+    "MetricStartup": {
+      "x": 799.2,
+      "y": 290.4,
+      "width": 336.8,
+      "height": 154.4
+    }
+  }
+}

@@ -14,6 +14,47 @@ namespace SysMgr.Modules.Tests;
 /// </summary>
 public class VisualizationServiceTests : IDisposable
 {
+    [Fact]
+    public async Task ScanReturnsToCallerWhileBackgroundTraversalIsStillRunning()
+    {
+        using var release = new ManualResetEventSlim();
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var returned = new TaskCompletionSource<Task<TreemapNode>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var service = new VisualizationService();
+        var caller = new Thread(() =>
+        {
+            try
+            {
+                var scan = service.ScanAsync(_root, new BlockingScanProgress(() =>
+                {
+                    entered.TrySetResult();
+                    if (!release.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException("test gate");
+                }), CancellationToken.None);
+                returned.TrySetResult(scan);
+            }
+            catch (Exception error) { returned.TrySetException(error); }
+        }) { IsBackground = true };
+        caller.Start();
+        Task<TreemapNode>? pending = null;
+        try
+        {
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            pending = await returned.Task.WaitAsync(TimeSpan.FromSeconds(2));
+            Assert.False(pending.IsCompleted);
+        }
+        finally
+        {
+            release.Set();
+            caller.Join(TimeSpan.FromSeconds(5));
+            if (pending is not null) await pending;
+        }
+    }
+
+    private sealed class BlockingScanProgress(Action report) : IProgress<ScanProgress>
+    {
+        public void Report(ScanProgress value) => report();
+    }
+
     private readonly string _root = Path.Combine(
         Path.GetTempPath(), "vis_test_" + Guid.NewGuid().ToString("N"));
 

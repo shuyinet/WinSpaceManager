@@ -1,0 +1,32 @@
+{
+  "width": 864,
+  "height": 720,
+  "scale": 1,
+  "mode": "result",
+  "bounds": {
+    "MainGrid": {
+      "x": 32,
+      "y": 120,
+      "width": 800,
+      "height": 340.8
+    },
+    "HealthCard": {
+      "x": 32,
+      "y": 120,
+      "width": 285.6,
+      "height": 340.8
+    },
+    "DiskSection": {
+      "x": 32,
+      "y": 484.8,
+      "width": 800,
+      "height": 240
+    },
+    "QuickEntries": {
+      "x": 32,
+      "y": 784.8,
+      "width": 800,
+      "height": 155.2
+    }
+  }
+}

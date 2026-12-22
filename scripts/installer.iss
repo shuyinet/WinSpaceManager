@@ -2,7 +2,7 @@
 ; Inno Setup 6
 
 #define MyAppName "WinSpaceManager"
-#define MyAppVersion "1.0.1"
+#define MyAppVersion "1.0.2"
 #define MyAppPublisher "SysMgr"
 #define MyAppExeName "sysmgr.exe"
 #define MyAppId "{{B1A2C3D4-E5F6-7890-ABCD-EF1234567890}"

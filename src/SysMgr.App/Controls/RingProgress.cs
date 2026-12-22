@@ -59,15 +59,21 @@ public sealed class RingProgress : FrameworkElement
     public bool IsIndeterminate { get => (bool)GetValue(IsIndeterminateProperty); set => SetValue(IsIndeterminateProperty, value); }
 
     private static void OnValueChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        => UpdateValue((RingProgress)d);
+
+    private static void UpdateValue(RingProgress ring)
     {
-        var ring = (RingProgress)d;
-        if (ring.IsIndeterminate)
+        var from = ring.AnimatedValue;
+        var to = Math.Clamp(ring.Value, 0, 100);
+        ring.BeginAnimation(AnimatedValueProperty, null);
+        ring.SetValue(AnimatedValueProperty, to);
+        if (ring.IsIndeterminate || !ring.IsLoaded)
         {
             return;
         }
-        var to = (double)e.NewValue;
-        var anim = new DoubleAnimation(ring.AnimatedValue, to, TimeSpan.FromMilliseconds(900))
+        var anim = new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(300))
         {
+            FillBehavior = FillBehavior.Stop,
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
         };
         ring.BeginAnimation(AnimatedValueProperty, anim);
@@ -86,6 +92,7 @@ public sealed class RingProgress : FrameworkElement
         else
         {
             ring.BeginAnimation(SpinAngleProperty, null);
+            UpdateValue(ring);
         }
     }
 

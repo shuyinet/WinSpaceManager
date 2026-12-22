@@ -1,0 +1,119 @@
+{
+  "regions": [
+    {
+      "name": "MetricRisk",
+      "meanAbsoluteRgbDifference": 13.250452811283672,
+      "referenceInteriorRgb": [
+        18,
+        28,
+        37
+      ],
+      "actualInteriorRgb": [
+        19,
+        28,
+        37
+      ],
+      "referenceRectangle": [
+        742,
+        175,
+        346,
+        151
+      ],
+      "actualRectangle": [
+        454,
+        120,
+        337,
+        154
+      ]
+    },
+    {
+      "name": "MetricCapacity",
+      "meanAbsoluteRgbDifference": 19.05668169614757,
+      "referenceInteriorRgb": [
+        20,
+        29,
+        39
+      ],
+      "actualInteriorRgb": [
+        19,
+        28,
+        37
+      ],
+      "referenceRectangle": [
+        1106,
+        175,
+        354,
+        151
+      ],
+      "actualRectangle": [
+        799,
+        120,
+        337,
+        154
+      ]
+    },
+    {
+      "name": "MetricSoftware",
+      "meanAbsoluteRgbDifference": 15.600100196539366,
+      "referenceInteriorRgb": [
+        18,
+        26,
+        36
+      ],
+      "actualInteriorRgb": [
+        19,
+        28,
+        37
+      ],
+      "referenceRectangle": [
+        742,
+        348,
+        346,
+        182
+      ],
+      "actualRectangle": [
+        454,
+        290,
+        337,
+        154
+      ]
+    },
+    {
+      "name": "MetricStartup",
+      "meanAbsoluteRgbDifference": 13.49377625342017,
+      "referenceInteriorRgb": [
+        18,
+        28,
+        38
+      ],
+      "actualInteriorRgb": [
+        19,
+        28,
+        37
+      ],
+      "referenceRectangle": [
+        1106,
+        348,
+        354,
+        182
+      ],
+      "actualRectangle": [
+        799,
+        290,
+        337,
+        154
+      ]
+    }
+  ],
+  "referencePath": "docs/ui/dashboard-refined-v2.png",
+  "actualPath": "docs/ui/dashboard-render-result.png",
+  "cropLeft": 272,
+  "cropTop": 50,
+  "referenceWidth": 1487,
+  "referenceHeight": 1058,
+  "actualWidth": 1168,
+  "actualHeight": 960,
+  "meanAbsoluteRgbDifference": 17.020813712899542,
+  "fractionWithinEightPerChannel": 0.4990421660958904,
+  "note": "Reference content crop aligned by nearest-neighbor sampling, no image altered. Ignores title bar/sidebar. Different aspect ratios, typography rasterization, sample data, gradients and geometry all affect this number. Not a quality score or proof of pixel equality."
+}

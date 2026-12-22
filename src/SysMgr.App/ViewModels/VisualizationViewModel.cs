@@ -207,6 +207,7 @@ public sealed class VisualizationViewModel : ViewModelBase
 
     private async Task ScanAsync()
     {
+        if (IsScanning) return;
         var target = ScanPath.Trim();
         if (string.IsNullOrWhiteSpace(target))
         {
@@ -214,11 +215,16 @@ public sealed class VisualizationViewModel : ViewModelBase
         }
 
         IsScanning = true;
-        _scanCts = new CancellationTokenSource();
+        using var cancellation = new CancellationTokenSource();
+        _scanCts = cancellation;
+        StatusText = "正在扫描磁盘，可点击取消停止…";
         var progress = new Progress<ScanProgress>(p =>
+        {
+            if (!ReferenceEquals(_scanCts, cancellation) || cancellation.IsCancellationRequested) return;
             StatusText = p.Phase == ScanPhase.Done
                 ? "扫描完成"
-                : $"扫描中… 已处理 {p.ScannedCount:N0} 项 {p.CurrentPath}");
+                : $"扫描中… 已处理 {p.ScannedCount:N0} 项 {p.CurrentPath}";
+        });
         try
         {
             _rawRoot = await _services.Visualization.ScanAsync(target, progress, _scanCts.Token);
@@ -237,9 +243,8 @@ public sealed class VisualizationViewModel : ViewModelBase
         }
         finally
         {
-            IsScanning = false;
-            _scanCts.Dispose();
             _scanCts = null;
+            IsScanning = false;
         }
     }
 
