@@ -1,0 +1,12 @@
+{
+  "measuredAt": "2026-12-21T17:38:45.8942049+08:00",
+  "ownerProcessId": 1512,
+  "contenderProcessId": 16732,
+  "duplicateOwnerRejected": true,
+  "ownerIdentityReadable": true,
+  "forcedOwnerTermination": true,
+  "lockRemovedAfterExit": true,
+  "reacquiredAfterTermination": true,
+  "lockRemovedAfterReacquiredLeaseDisposed": true,
+  "note": "Isolated console-process lease test; no desktop applications launched. Does not verify window activation or power-loss behavior."
+}

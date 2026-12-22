@@ -1,0 +1,15 @@
+{
+  "measuredAt": "2026-12-22T13:49:52.1010835+08:00",
+  "sourceVolume": "E:\\",
+  "targetVolume": "F:\\",
+  "bytes": 8388608,
+  "migrationMilliseconds": 253.7416,
+  "rollbackMilliseconds": 168.8384,
+  "migrationVerified": true,
+  "rollbackVerified": true,
+  "reopenedSnapshotVerified": true,
+  "alternateStreamBytes": 1024,
+  "alternateStreamVerified": true,
+  "lastWriteTimeVerified": true,
+  "note": "One isolated 8 MiB file; not an application migration or crash-recovery benchmark."
+}

@@ -66,7 +66,12 @@ public sealed class OperationLogger : IOperationLogger
             }
             foreach (var observer in snapshot)
             {
-                observer.OnNext(entry);
+                try { observer.OnNext(entry); }
+                catch (Exception ex)
+                {
+                    // Live display failures must not fail an operation whose log is already persisted.
+                    System.Diagnostics.Trace.TraceError($"Live log observer failed: {ex.GetType().Name}");
+                }
             }
         }
 

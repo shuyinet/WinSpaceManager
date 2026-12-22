@@ -1,0 +1,49 @@
+{
+  "measuredAt": "2026-12-22T16:19:55.8529997+08:00",
+  "runtime": ".NET 8.0.33",
+  "processorCount": 6,
+  "sampleFiles": 10000,
+  "sampleBytes": 1280000,
+  "layout": "nested-directories",
+  "scanner": "large-file-list",
+  "setupMilliseconds": 3378.938,
+  "note": "Synthetic small-file traversal on the temporary volume; OS cache is not cleared. Not a full-drive or competitor benchmark.",
+  "runs": [
+    {
+      "iteration": 0,
+      "elapsedMilliseconds": 1915.4138,
+      "allocatedBytes": 26320520,
+      "matchedFiles": 10000,
+      "matchedBytes": 1280000,
+      "firstResultMilliseconds": null,
+      "cancelAfterFirstResultMilliseconds": null,
+      "yieldedAfterCancel": 0,
+      "progressReports": 10,
+      "finalProgress": 10000
+    },
+    {
+      "iteration": 1,
+      "elapsedMilliseconds": 1874.6767,
+      "allocatedBytes": 26306872,
+      "matchedFiles": 10000,
+      "matchedBytes": 1280000,
+      "firstResultMilliseconds": null,
+      "cancelAfterFirstResultMilliseconds": null,
+      "yieldedAfterCancel": 0,
+      "progressReports": 10,
+      "finalProgress": 10000
+    },
+    {
+      "iteration": 2,
+      "elapsedMilliseconds": 1849.9195,
+      "allocatedBytes": 26302352,
+      "matchedFiles": 10000,
+      "matchedBytes": 1280000,
+      "firstResultMilliseconds": null,
+      "cancelAfterFirstResultMilliseconds": null,
+      "yieldedAfterCancel": 0,
+      "progressReports": 10,
+      "finalProgress": 10000
+    }
+  ]
+}

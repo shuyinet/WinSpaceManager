@@ -12,13 +12,18 @@ public sealed class ProcessQueryFacade : IProcessQuery
     /// <inheritdoc />
     public IReadOnlyCollection<ProcessInfo> Enumerate()
     {
-        return Process.GetProcesses()
-            .Select(p =>
+        var result = new List<ProcessInfo>();
+        foreach (var process in Process.GetProcesses())
+            using (process)
             {
+                int id;
+                string name;
+                try { id = process.Id; name = process.ProcessName; }
+                catch (Exception ex) when (ex is Win32Exception or InvalidOperationException) { continue; }
                 string? path = null;
                 try
                 {
-                    path = p.MainModule?.FileName;
+                    path = process.MainModule?.FileName;
                 }
                 catch (Win32Exception)
                 {
@@ -28,15 +33,23 @@ public sealed class ProcessQueryFacade : IProcessQuery
                 {
                     // 枚举期间进程已退出
                 }
-                return new ProcessInfo(p.Id, p.ProcessName, path);
-            })
-            .ToList();
+                result.Add(new ProcessInfo(id, name, path));
+            }
+        return result;
     }
 
     /// <inheritdoc />
     public void Kill(int processId, bool entireProcessTree)
     {
-        using var process = Process.GetProcessById(processId);
-        process.Kill(entireProcessTree);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(processId);
+        Process process;
+        try { process = Process.GetProcessById(processId); }
+        catch (ArgumentException) { return; }
+        using (process)
+        {
+            try { process.Kill(entireProcessTree); }
+            catch (InvalidOperationException) when (process.HasExited) { return; }
+            if (!process.WaitForExit(5000)) throw new IOException($"进程 {processId} 尚未退出，已停止后续操作");
+        }
     }
 }

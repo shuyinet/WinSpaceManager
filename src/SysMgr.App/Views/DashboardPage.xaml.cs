@@ -22,9 +22,10 @@ public partial class DashboardPage
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
-        Loaded -= OnLoaded;
         if (_viewModel.HasResult || !_viewModel.QuickScanCommand.CanExecute(null)) return;
         await Task.Delay(500);
+        if (!IsLoaded || _viewModel.HasResult || !_viewModel.QuickScanCommand.CanExecute(null)) return;
+        Loaded -= OnLoaded;
         _viewModel.QuickScanCommand.Execute(null);
     }
 

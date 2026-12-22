@@ -1,0 +1,10 @@
+{
+  "measuredAt": "2026-12-21T13:49:23.9449247+08:00",
+  "sourceVolume": "C:\\",
+  "targetVolume": "F:\\",
+  "launchedBeforeMove": true,
+  "launchedThroughOriginalPathAfterMove": true,
+  "launchedAfterRollback": true,
+  "payloadVerified": true,
+  "note": "Built-in isolated portable sample; does not cover installed applications, services, drivers or licensing."
+}

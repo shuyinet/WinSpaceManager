@@ -119,12 +119,12 @@
                 <!-- 提示条：普通 -->
                 <Border x:Name="InfoBar" CornerRadius="9" Background="#1218C0FF" Padding="12,9"
                         Margin="0,12,0,0">
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="Info24" Width="15" Height="15" Margin="0,0,8,0"
+                    <DockPanel>
+                        <ui:SymbolIcon DockPanel.Dock="Left" Symbol="Info24" Width="15" Height="15" Margin="0,0,8,0"
                                        Foreground="{StaticResource AccentBrightBrush}" />
-                        <TextBlock Text="确认后将先生成回滚快照再执行；如执行失败会自动回滚。"
-                                   FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
-                    </StackPanel>
+                        <TextBlock Text="确认后先记录恢复信息再执行；失败时会尝试恢复可回滚步骤。永久清理等无内容备份的操作无法撤回。"
+                                   TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                    </DockPanel>
                 </Border>
 
                 <!-- 提示条：Low 高风险 -->

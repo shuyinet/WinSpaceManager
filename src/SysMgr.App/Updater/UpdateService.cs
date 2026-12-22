@@ -57,9 +57,7 @@ public sealed class UpdateService
     public UpdateService(string? manifestUrl = null)
     {
         _manifestUrl = manifestUrl ?? DefaultManifestUrl;
-        _downloadDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "sysmgr", "updates");
+        _downloadDir = Path.Combine(CompositionRoot.DataDirectory, "updates");
         CurrentVersion = Assembly.GetEntryAssembly()?.GetName().Version ?? new Version(1, 0, 0, 0);
     }
 
@@ -83,7 +81,7 @@ public sealed class UpdateService
         Report(new UpdateStatus(UpdatePhase.Checking, "正在检查新版本…"));
         try
         {
-            Version remote;
+            Version? remote;
             string url;
             string? sha256;
 

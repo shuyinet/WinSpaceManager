@@ -14,4 +14,5 @@ public sealed record UninstallCommand(
     string? InstallLocation,      // 强制卸载要清理的安装目录
     IReadOnlyList<string> RelatedRegistryKeys,  // 强制卸载要清理的注册表键
     IReadOnlyList<string> RelatedServices,      // 强制卸载要停止的服务
-    IReadOnlyList<string> RelatedScheduledTasks); // 强制卸载要删除的计划任务
+    IReadOnlyList<string> RelatedScheduledTasks,
+    IReadOnlyList<string>? PreservedSharedTasks = null); // 混合用途或含未解析动作的关联任务，保留并提示

@@ -1,0 +1,9 @@
+{
+  "measuredAt": "2026-12-21T14:35:48.6032151+08:00",
+  "elapsedMilliseconds": 2325.6628,
+  "taskCount": 185,
+  "enabledTasks": 133,
+  "execActions": 98,
+  "tasksWithMultipleExecActions": 0,
+  "note": "Read-only task enumeration on this machine; no tasks are changed. Counts do not prove complete permissions or coverage of script/COM references."
+}

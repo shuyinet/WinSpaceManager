@@ -172,6 +172,9 @@ public partial class PreviewDialog : Window
             ActionKind.Shred => ("粉碎", Danger),
             ActionKind.MoveFile => ("迁移文件", Accent),
             ActionKind.CopyFile => ("复制文件", Accent),
+            ActionKind.SetDirectoryMetadata => ("保留目录信息", Accent),
+            ActionKind.CreateDirectory => ("创建目标目录", Accent),
+            ActionKind.RemoveEmptyDirectoryTree => ("移除已搬空目录", Warn),
             ActionKind.DeleteRegistry => ("删除注册表", Purple),
             ActionKind.SetRegistry => ("写入注册表", Purple),
             ActionKind.StopService => ("停止服务", Warn),
@@ -189,6 +192,11 @@ public partial class PreviewDialog : Window
 
         private static string BuildImpact(OperationAction a)
         {
+            if (a.Kind == ActionKind.SetDirectoryMetadata) return "保留新目标目录的时间与访问规则";
+            if (a.Kind == ActionKind.Purge && a.ExcludedPaths is { Count: > 0 })
+                return $"保留 {a.ExcludedPaths.Count} 条排除路径范围";
+            if (a.Kind == ActionKind.RemoveEmptyDirectoryTree)
+                return "仅移除空目录，发现残留或新写入文件时停止";
             if (!string.IsNullOrEmpty(a.NewPath))
             {
                 return a.NewPath!;

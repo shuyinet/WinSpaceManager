@@ -68,6 +68,7 @@
                         <Button Style="{StaticResource GlowButton}"
                                 Content="一键体检" Margin="0,16,0,0"
                                 Command="{Binding QuickScanCommand}" />
+                        <Button Content="取消体检" Command="{Binding CancelScanCommand}" Margin="0,8,0,0" Style="{StaticResource GhostButton}" />
                     </StackPanel>
                 </Border>
 

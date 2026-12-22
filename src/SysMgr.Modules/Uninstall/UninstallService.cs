@@ -1,4 +1,4 @@
-using SysMgr.Core.Operations;
+﻿using SysMgr.Core.Operations;
 using SysMgr.Core.Queue;
 using SysMgr.Core.Safety;
 using SysMgr.Core.SystemAccess;
@@ -61,53 +61,103 @@ public sealed class UninstallService : IUninstallService
     /// <inheritdoc />
     public async IAsyncEnumerable<UninstallItem> ScanInstalledAsync(
         IProgress<ScanProgress>? progress,
-        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct, bool measureMissingSizes = true)
     {
-        await Task.CompletedTask;
-        var prefetch = LoadPrefetchIndex();
-        var runValues = LoadRunValues();
         var scannedCount = 0;
+        var coverage = new InventoryCoverage();
+        await foreach (var batch in AsyncEnumeration.ReadBatchesAsync(
+            () => EnumerateInstalledMetadata(coverage, ct).GetEnumerator(), 32,
+            ex => coverage.Record("软件清单", ex), ct))
+        {
+            foreach (var candidate in batch)
+            {
+                ct.ThrowIfCancellationRequested();
+                var item = candidate;
+                if (measureMissingSizes && (item.EstimatedSizeBytes is null or <= 0))
+                {
+                    try { item = await FillSizeFromDiskAsync(item, ct).ConfigureAwait(false); }
+                    catch (Exception ex) when (IsInventoryReadFailure(ex) || ex is ArgumentException or NotSupportedException)
+                    {
+                        coverage.Record(item.InstallLocation ?? item.DisplayName, ex);
+                        item = item with { EstimatedSizeBytes = null };
+                    }
+                }
+                ct.ThrowIfCancellationRequested();
+                progress?.Report(new ScanProgress(ScanPhase.Enumerating, ++scannedCount, null, null, item.DisplayName));
+                ct.ThrowIfCancellationRequested();
+                yield return item;
+            }
+        }
+        ct.ThrowIfCancellationRequested();
+        progress?.Report(new ScanProgress(ScanPhase.Done, scannedCount, null, null, null,
+            coverage.Count, coverage.Samples.ToArray()));
+    }
+
+    private sealed class InventoryCoverage
+    {
+        public int Count { get; private set; }
+        public List<string> Samples { get; } = new();
+        public void Record(string path, Exception error)
+        {
+            Count++;
+            if (Samples.Count < 10) Samples.Add($"{path}：{error.Message}");
+        }
+    }
+
+    private static bool IsInventoryReadFailure(Exception ex)
+        => ex is IOException or UnauthorizedAccessException or System.Security.SecurityException;
+
+    private IEnumerable<UninstallItem> EnumerateInstalledMetadata(InventoryCoverage coverage, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        var prefetch = LoadPrefetchIndex(ct);
+        var runValues = LoadRunValues(ct);
 
         foreach (var (hive, source) in EnumerateHives())
         {
-            foreach (var subName in SafeSubKeys(hive))
+            ct.ThrowIfCancellationRequested();
+            IReadOnlyCollection<string> subNames;
+            try { subNames = _registry.EnumerateSubKeyNames(hive); }
+            catch (Exception ex) when (IsInventoryReadFailure(ex))
+            { coverage.Record(hive, ex); continue; }
+            foreach (var subName in subNames)
             {
                 ct.ThrowIfCancellationRequested();
                 var key = Path.Combine(hive, subName);
-                var displayName = _registry.GetValue(key, "DisplayName");
-                if (string.IsNullOrWhiteSpace(displayName))
+                UninstallItem item;
+                try
                 {
-                    continue;
+                    var displayName = _registry.GetValue(key, "DisplayName");
+                    if (string.IsNullOrWhiteSpace(displayName)) continue;
+                    item = BuildItem(key, displayName, source, prefetch, runValues);
                 }
-
-                var item = BuildItem(key, displayName, source, prefetch, runValues);
-                if (item.EstimatedSizeBytes is null or <= 0)
-                {
-                    // 部分软件（搜狗输入法、360 系列等）不写 EstimatedSize，按安装目录实测兜底
-                    item = await FillSizeFromDiskAsync(item, ct);
-                }
-                scannedCount++;
-                progress?.Report(new ScanProgress(
-                    ScanPhase.Enumerating, scannedCount, null, null, key));
+                catch (Exception ex) when (IsInventoryReadFailure(ex))
+                { coverage.Record(key, ex); continue; }
+                ct.ThrowIfCancellationRequested();
                 yield return item;
             }
         }
 
-        progress?.Report(new ScanProgress(ScanPhase.Done, scannedCount, null, null, null));
     }
 
     /// <inheritdoc />
     public Task<UninstallCommand> GetUninstallCommandAsync(UninstallItem item, CancellationToken ct)
+        => Task.Run(async () =>
     {
-        var uninstallKey = FindUninstallKey(item.DisplayName);
+        ct.ThrowIfCancellationRequested();
+        var uninstallKey = FindUninstallKey(item, ct);
 
         var (type, silentArgs) = ClassifyUninstaller(item.UninstallString);
         var canForce = type == UninstallerType.None;
 
-        var relatedKeys = CollectRelatedRegistryKeys(item, uninstallKey);
-        var relatedServices = CollectRelatedServices(item.InstallLocation);
+        var relatedKeys = CollectRelatedRegistryKeys(item, uninstallKey, ct);
+        ct.ThrowIfCancellationRequested();
+        var relatedServices = CollectRelatedServices(item.InstallLocation, ct);
+        ct.ThrowIfCancellationRequested();
+        var relatedTasks = await CollectRelatedTasksAsync(item.InstallLocation, ct).ConfigureAwait(false);
+        ct.ThrowIfCancellationRequested();
 
-        return Task.FromResult(new UninstallCommand(
+        return new UninstallCommand(
             item.SoftwareId,
             item.UninstallString,
             type,
@@ -117,8 +167,8 @@ public sealed class UninstallService : IUninstallService
             item.InstallLocation,
             relatedKeys,
             relatedServices,
-            CollectRelatedTasks(item.InstallLocation)));
-    }
+            relatedTasks.Owned, relatedTasks.Preserved);
+    }, ct);
 
     /// <inheritdoc />
     public async Task<OperationResult> EnqueueUninstallAsync(
@@ -145,35 +195,40 @@ public sealed class UninstallService : IUninstallService
             throw new UninstallerAvailableException(item.DisplayName);
         }
 
-        // 详设 01 §4.2：进程检测先于卸载程序可用性判定
-        var runningProcesses = FindRunningProcesses(item.InstallLocation);
-        if (runningProcesses.Count > 0 && !options.KillRunningProcesses)
+        var plan = await Task.Run(() =>
         {
-            throw new SoftwareRunningException(
-                item.InstallLocation ?? string.Empty,
-                runningProcesses.Select(p => p.ProcessName).ToList());
-        }
+            ct.ThrowIfCancellationRequested();
+            // 进程检测先于卸载程序可用性判定；原生查询和目录计量均在后台准备。
+            var runningProcesses = FindRunningProcesses(item.InstallLocation, ct);
+            if (runningProcesses.Count > 0 && !options.KillRunningProcesses)
+            {
+                throw new SoftwareRunningException(
+                    item.InstallLocation ?? string.Empty,
+                    runningProcesses.Select(p => p.ProcessName).ToList());
+            }
 
-        if (options.Mode == UninstallMode.Standard
-            && string.IsNullOrWhiteSpace(cmd.UninstallString))
-        {
-            throw new UninstallerNotFoundException(item.DisplayName);
-        }
+            if (options.Mode == UninstallMode.Standard
+                && string.IsNullOrWhiteSpace(cmd.UninstallString))
+            {
+                throw new UninstallerNotFoundException(item.DisplayName);
+            }
 
-        var actions = new List<OperationAction>();
-        if (options.KillRunningProcesses && runningProcesses.Count > 0)
-        {
-            actions.Add(new OperationAction(
-                ActionKind.KillProcess,
-                item.InstallLocation,
-                null, null, null, null, null,
-                string.Join(",", runningProcesses.Select(p => p.Id)),
-                null, null, null));
-        }
+            var actions = new List<OperationAction>();
+            if (options.KillRunningProcesses && runningProcesses.Count > 0)
+            {
+                actions.Add(new OperationAction(
+                    ActionKind.KillProcess,
+                    item.InstallLocation,
+                    null, null, null, null, null,
+                    string.Join(",", runningProcesses.Select(p => p.Id)),
+                    null, null, null));
+            }
 
-        var plan = options.Mode == UninstallMode.Force
-            ? BuildForcePlan(item, cmd, actions)
-            : BuildStandardPlan(item, cmd, options, actions);
+            return options.Mode == UninstallMode.Force
+                ? BuildForcePlan(item, cmd, actions, ct)
+                : BuildStandardPlan(item, cmd, options, actions);
+        }, ct);
+        ct.ThrowIfCancellationRequested();
 
         var preview = await ctx.Trust.PreviewAsync(plan, ct);
         if (!preview.Confirmed)
@@ -192,6 +247,9 @@ public sealed class UninstallService : IUninstallService
                 item.InstallLocation));
 
         var result = await ctx.OpQueue.EnqueueAsync(confirmedPlan, progress, ct);
+        if (options.Mode == UninstallMode.Force && cmd.PreservedSharedTasks is { Count: > 0 } preserved)
+            result = result with { Warnings = (result.Warnings ?? Array.Empty<string>())
+                .Append($"已保留共享或含未解析动作的计划任务，需人工复查：{string.Join("、", preserved)}").ToArray() };
 
         if (result.Success)
         {
@@ -240,19 +298,24 @@ public sealed class UninstallService : IUninstallService
     private static OperationPlan BuildForcePlan(
         UninstallItem item,
         UninstallCommand cmd,
-        List<OperationAction> actions)
+        List<OperationAction> actions, CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
         if (cmd.InstallLocation is not null)
         {
+            if (!Path.IsPathFullyQualified(cmd.InstallLocation)
+                || SysMgr.Modules.Migration.MigrationPathPolicy.IsProtectedSource(cmd.InstallLocation))
+                throw new ArgumentException("不能强制删除磁盘根目录、Windows 或系统公共目录，请核对安装信息");
             actions.Add(new OperationAction(
                 ActionKind.DeleteFile,
                 cmd.InstallLocation,
                 null,
-                FileUtilities.TryGetSize(cmd.InstallLocation),
+                FileUtilities.TryGetSize(cmd.InstallLocation, ct),
                 null, null, null, null, null, null, null));
         }
         foreach (var key in cmd.RelatedRegistryKeys)
         {
+            ct.ThrowIfCancellationRequested();
             actions.Add(new OperationAction(
                 ActionKind.DeleteRegistry,
                 null, null, null, null,
@@ -260,6 +323,7 @@ public sealed class UninstallService : IUninstallService
         }
         foreach (var service in cmd.RelatedServices)
         {
+            ct.ThrowIfCancellationRequested();
             actions.Add(new OperationAction(
                 ActionKind.StopService,
                 null, null, null, null, null, null, null, null,
@@ -267,6 +331,7 @@ public sealed class UninstallService : IUninstallService
         }
         foreach (var task in cmd.RelatedScheduledTasks)
         {
+            ct.ThrowIfCancellationRequested();
             actions.Add(new OperationAction(
                 ActionKind.DeleteScheduledTask,
                 null, null, null, null, null, null, null, null, null,
@@ -277,7 +342,8 @@ public sealed class UninstallService : IUninstallService
             Guid.NewGuid(),
             "uninstall",
             "FR-UNINSTALL-04",
-            $"强制卸载 {item.DisplayName}",
+            $"强制卸载 {item.DisplayName}" + (cmd.PreservedSharedTasks is { Count: > 0 } preserved
+                ? $"；保留共享或未解析任务：{string.Join("、", preserved)}" : ""),
             SafetyLevel.Low,
             actions,
             PreviewRequired: true,
@@ -323,27 +389,27 @@ public sealed class UninstallService : IUninstallService
             isLongUnused,
             lastUsed,
             hasStartup,
-            iconPath);
+            iconPath,
+            key);
     }
 
     /// <summary>
     /// 注册表未登记 EstimatedSize 时按安装目录实测体积兜底。
     /// 在后台线程执行并限时 3 秒，避免拖慢扫描或卡住界面；仍测不到则保持为空。
     /// </summary>
-    private static async Task<UninstallItem> FillSizeFromDiskAsync(UninstallItem item, CancellationToken ct)
+    internal static async Task<UninstallItem> FillSizeFromDiskAsync(UninstallItem item, CancellationToken ct, TimeSpan? budget = null)
     {
-        if (string.IsNullOrWhiteSpace(item.InstallLocation) || !Directory.Exists(item.InstallLocation))
+        return await Task.Run(() =>
         {
-            return item;
-        }
-
-        var location = item.InstallLocation;
-        var bytes = await Task.Run(
-                () => FileUtilities.Measure(location, TimeSpan.FromSeconds(3), out _),
-                ct)
-            .ConfigureAwait(false);
-
-        return bytes > 0 ? item with { EstimatedSizeBytes = bytes } : item;
+            ct.ThrowIfCancellationRequested();
+            var location = item.InstallLocation;
+            if (string.IsNullOrWhiteSpace(location) || !Path.IsPathFullyQualified(location)
+                || !Directory.Exists(location) || FileUtilities.ContainsDirectoryLink(location))
+                return item with { EstimatedSizeBytes = null };
+            var bytes = FileUtilities.Measure(location, budget ?? TimeSpan.FromSeconds(3), out var completed, ct);
+            ct.ThrowIfCancellationRequested();
+            return item with { EstimatedSizeBytes = completed ? bytes : null };
+        }, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -624,7 +690,7 @@ public sealed class UninstallService : IUninstallService
                 && v.Data.StartsWith(installLocation, StringComparison.OrdinalIgnoreCase)));
     }
 
-    private IReadOnlyDictionary<string, DateTimeOffset> LoadPrefetchIndex()
+    private IReadOnlyDictionary<string, DateTimeOffset> LoadPrefetchIndex(CancellationToken ct)
     {
         var prefetchDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Prefetch");
         var index = new Dictionary<string, DateTimeOffset>(StringComparer.OrdinalIgnoreCase);
@@ -632,6 +698,7 @@ public sealed class UninstallService : IUninstallService
         {
             foreach (var file in Directory.EnumerateFiles(prefetchDir, "*.pf"))
             {
+                ct.ThrowIfCancellationRequested();
                 index[Path.GetFileName(file)] = new DateTimeOffset(File.GetLastWriteTimeUtc(file));
             }
         }
@@ -642,7 +709,7 @@ public sealed class UninstallService : IUninstallService
         return index;
     }
 
-    private List<(string Key, string Name, string? Data)> LoadRunValues()
+    private List<(string Key, string Name, string? Data)> LoadRunValues(CancellationToken ct)
     {
         var values = new List<(string, string, string?)>();
         foreach (var runKey in new[] { RegistryRoots.RunHkcu, RegistryRoots.RunHklm })
@@ -651,6 +718,7 @@ public sealed class UninstallService : IUninstallService
             {
                 foreach (var value in _registry.EnumerateValues(runKey))
                 {
+                    ct.ThrowIfCancellationRequested();
                     values.Add((runKey, value.Name, value.Data));
                 }
             }
@@ -662,30 +730,49 @@ public sealed class UninstallService : IUninstallService
         return values;
     }
 
-    private List<ProcessInfo> FindRunningProcesses(string? installLocation)
+    private List<ProcessInfo> FindRunningProcesses(string? installLocation, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(installLocation))
         {
             return new List<ProcessInfo>();
         }
-        return _processes.Enumerate()
-            .Where(p => p.ExecutablePath is not null
-                        && p.ExecutablePath.StartsWith(installLocation, StringComparison.OrdinalIgnoreCase))
-            .ToList();
+        var related = new List<ProcessInfo>();
+        ct.ThrowIfCancellationRequested();
+        foreach (var process in _processes.Enumerate())
+        {
+            ct.ThrowIfCancellationRequested();
+            if (ReferencesInstallLocation(process.ExecutablePath, installLocation)) related.Add(process);
+        }
+        ct.ThrowIfCancellationRequested();
+        return related;
     }
 
     // ---------------- 关联项收集 ----------------
 
-    private string? FindUninstallKey(string displayName)
+    private string? FindUninstallKey(UninstallItem item, CancellationToken ct)
     {
-        foreach (var (hive, _) in EnumerateHives())
+        if (item.RegistryKeyPath is { } recordedKey)
         {
+            var validSource = EnumerateHives().Any(pair => pair.Source == item.Source
+                && recordedKey.StartsWith(pair.Hive + "\\", StringComparison.OrdinalIgnoreCase)
+                && recordedKey[(pair.Hive.Length + 1)..] is { Length: > 0 } leaf && !leaf.Contains('\\') && !leaf.Contains('/'));
+            if (!validSource || DeterministicId(recordedKey) != item.SoftwareId)
+                throw new InvalidOperationException("软件登记来源不一致，请重新扫描后重试");
+            ct.ThrowIfCancellationRequested();
+            ValidateUninstallRegistration(item, recordedKey);
+            ct.ThrowIfCancellationRequested();
+            return recordedKey;
+        }
+        foreach (var (hive, source) in EnumerateHives())
+        {
+            if (source != item.Source) continue;
             foreach (var subName in SafeSubKeys(hive))
             {
+                ct.ThrowIfCancellationRequested();
                 var key = Path.Combine(hive, subName);
-                var name = _registry.GetValue(key, "DisplayName");
-                if (string.Equals(name?.Trim(), displayName, StringComparison.Ordinal))
+                if (DeterministicId(key) == item.SoftwareId)
                 {
+                    ValidateUninstallRegistration(item, key);
                     return key;
                 }
             }
@@ -693,8 +780,20 @@ public sealed class UninstallService : IUninstallService
         return null;
     }
 
-    private List<string> CollectRelatedRegistryKeys(UninstallItem item, string? uninstallKey)
+    private void ValidateUninstallRegistration(UninstallItem item, string key)
     {
+        if (!_registry.KeyExists(key)
+            || !string.Equals(TrimToNull(_registry.GetValue(key, "DisplayName")), TrimToNull(item.DisplayName), StringComparison.Ordinal)
+            || !string.Equals(TrimToNull(_registry.GetValue(key, "InstallLocation")), TrimToNull(item.InstallLocation), StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(TrimToNull(_registry.GetValue(key, "UninstallString")), TrimToNull(item.UninstallString), StringComparison.Ordinal)
+            || !string.Equals(TrimToNull(_registry.GetValue(key, "DisplayVersion")), item.DisplayVersion, StringComparison.Ordinal)
+            || !string.Equals(TrimToNull(_registry.GetValue(key, "Publisher")), item.Publisher, StringComparison.Ordinal))
+            throw new InvalidOperationException("软件登记信息已变化或不存在，请重新扫描后重试");
+    }
+
+    private List<string> CollectRelatedRegistryKeys(UninstallItem item, string? uninstallKey, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
         var keys = new List<string>();
         if (uninstallKey is not null)
         {
@@ -721,10 +820,10 @@ public sealed class UninstallService : IUninstallService
         {
             foreach (var exeName in _registry.EnumerateSubKeyNames(RegistryRoots.AppPaths))
             {
+                ct.ThrowIfCancellationRequested();
                 var appPathKey = Path.Combine(RegistryRoots.AppPaths, exeName);
                 var data = _registry.GetValue(appPathKey, null);
-                if (item.InstallLocation is not null && data is not null
-                    && data.StartsWith(item.InstallLocation, StringComparison.OrdinalIgnoreCase))
+                if (ReferencesInstallLocation(data, item.InstallLocation))
                 {
                     keys.Add(appPathKey);
                 }
@@ -738,30 +837,57 @@ public sealed class UninstallService : IUninstallService
         return keys;
     }
 
-    private List<string> CollectRelatedServices(string? installLocation)
+    private List<string> CollectRelatedServices(string? installLocation, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(installLocation))
         {
             return new List<string>();
         }
-        return _services.EnumerateServices()
-            .Where(s => s.PathName is not null
-                        && s.PathName.Contains(installLocation, StringComparison.OrdinalIgnoreCase))
-            .Select(s => s.Name)
-            .ToList();
+        var related = new List<string>();
+        foreach (var service in _services.EnumerateServices())
+        {
+            ct.ThrowIfCancellationRequested();
+            if (ReferencesInstallLocation(service.PathName, installLocation))
+                related.Add(service.Name);
+        }
+        return related;
     }
 
-    private IReadOnlyList<string> CollectRelatedTasks(string? installLocation)
+    private sealed record TaskAssociations(IReadOnlyList<string> Owned, IReadOnlyList<string> Preserved);
+
+    private async Task<TaskAssociations> CollectRelatedTasksAsync(string? installLocation, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(installLocation))
-            return Array.Empty<string>();
+            return new([], []);
 
-        return _tasks.Enumerate()
-            .Where(task => !string.IsNullOrWhiteSpace(task.ExecutablePath)
-                && FileUtilities.IsUnder(task.ExecutablePath.Trim('"'), installLocation))
-            .Select(task => task.Path)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+        var tasks = await _tasks.EnumerateAsync(ct).ConfigureAwait(false);
+        ct.ThrowIfCancellationRequested();
+        var owned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var preserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var task in tasks)
+        {
+            ct.ThrowIfCancellationRequested();
+            var paths = (task.ExecutablePaths ?? Array.Empty<string>())
+                .Concat(task.ExecutablePath is null ? Array.Empty<string>() : new[] { task.ExecutablePath })
+                .Where(path => !string.IsNullOrWhiteSpace(path)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            var associated = paths.Count(path => ReferencesInstallLocation(path, installLocation));
+            if (associated == 0) continue;
+            if (!task.HasUnresolvedActions && associated == paths.Length) owned.Add(task.Path);
+            else preserved.Add(task.Path);
+        }
+        return new(owned.ToArray(), preserved.ToArray());
+    }
+
+    private static bool ReferencesInstallLocation(string? command, string? installLocation)
+    {
+        if (string.IsNullOrWhiteSpace(command) || string.IsNullOrWhiteSpace(installLocation)) return false;
+        var root = installLocation.Trim().Trim('"');
+        if (!Path.IsPathFullyQualified(root)) return false;
+        root = Path.GetFullPath(root).TrimEnd('\\', '/');
+        if (string.Equals(root, Path.GetPathRoot(root)?.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase)) return false;
+        var path = command.TrimStart().TrimStart('"');
+        return path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+            || path.Equals(root, StringComparison.OrdinalIgnoreCase);
     }
 
     // ---------------- 静态工具 ----------------

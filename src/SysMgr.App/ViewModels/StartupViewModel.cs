@@ -140,7 +140,7 @@ public sealed class StartupViewModel : ViewModelBase
             }
             else
             {
-                StatusText = $"删除失败：{result.Error}（已回滚）";
+                StatusText = $"删除失败：{result.Error}";
             }
         }
         catch (StartupException ex)
@@ -185,7 +185,7 @@ public sealed class StartupViewModel : ViewModelBase
             }
             else
             {
-                StatusText = $"编辑失败：{result.Error}（已回滚）";
+                StatusText = $"编辑失败：{result.Error}";
             }
         }
         catch (StartupException ex)

@@ -1,0 +1,44 @@
+{
+  "measuredAt": "2026-12-22T12:47:10.653875+08:00",
+  "sourceVolume": "F:\\",
+  "targetVolume": "E:\\",
+  "mainBytes": 1048576,
+  "fileStreamBytes": 1024,
+  "directoryStreamBytes": 196608,
+  "runs": [
+    {
+      "mode": "success",
+      "executionMilliseconds": 263.7818,
+      "reopenedRecoveryMilliseconds": 95.3415,
+      "contentVerified": true,
+      "targetRemoved": true,
+      "automaticRecoveryVerified": false,
+      "interrupted": false,
+      "requiresManualRecovery": false,
+      "actionCount": 10
+    },
+    {
+      "mode": "failure-after-tree",
+      "executionMilliseconds": 309.3103,
+      "reopenedRecoveryMilliseconds": 64.5716,
+      "contentVerified": true,
+      "targetRemoved": true,
+      "automaticRecoveryVerified": true,
+      "interrupted": true,
+      "requiresManualRecovery": false,
+      "actionCount": 10
+    },
+    {
+      "mode": "cancel-after-stream",
+      "executionMilliseconds": 245.7746,
+      "reopenedRecoveryMilliseconds": 62.6347,
+      "contentVerified": true,
+      "targetRemoved": true,
+      "automaticRecoveryVerified": true,
+      "interrupted": true,
+      "requiresManualRecovery": false,
+      "actionCount": 10
+    }
+  ],
+  "note": "Owned synthetic directory; real service plan/executor/queue and reopened snapshot recovery. Injected exceptions/cancellation are not power loss, device failure, GUI or application compatibility evidence."
+}

@@ -15,6 +15,7 @@ public enum LargeFileCategory
 
 /// <summary>扫描到的大文件条目。</summary>
 public sealed record LargeFileEntry(string Path, string Name, long SizeBytes, LargeFileCategory Category);
+public sealed record LargeFileScanReport(List<LargeFileEntry> Entries, int UnreadableCount, IReadOnlyList<string> Samples);
 
 /// <summary>
 /// 大文件扫描器：全盘（C:）枚举候选文件，按扩展名归类。
@@ -88,20 +89,53 @@ public sealed class LargeFileScanner
         long minSizeBytes,
         IProgress<int>? progress,
         CancellationToken ct)
-        => Task.Run(() => Scan(minSizeBytes, progress, ct), ct);
+        => ScanAsync(@"C:\", minSizeBytes, progress, ct);
 
-    private static List<LargeFileEntry> Scan(long minSizeBytes, IProgress<int>? progress, CancellationToken ct)
+    public async Task<List<LargeFileEntry>> ScanAsync(
+        string root, long minSizeBytes, IProgress<int>? progress, CancellationToken ct)
+        => (await ScanWithReportAsync(root, minSizeBytes, progress, ct)).Entries;
+
+    public Task<LargeFileScanReport> ScanWithReportAsync(
+        string root, long minSizeBytes, IProgress<int>? progress, CancellationToken ct,
+        IReadOnlyCollection<string>? excludedPaths = null)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(root);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(minSizeBytes);
+        if (!Path.IsPathFullyQualified(root)) throw new ArgumentException("扫描目录必须为绝对路径", nameof(root));
+        var fullRoot = Path.GetFullPath(root);
+        var exclusions = (excludedPaths ?? []).Select(path => Path.IsPathFullyQualified(path)
+            ? Path.GetFullPath(path) : throw new ArgumentException("排除路径必须为绝对路径", nameof(excludedPaths))).ToArray();
+        return Task.Run(() => Scan(fullRoot, minSizeBytes, progress, ct, exclusions), ct);
+    }
+
+    private static LargeFileScanReport Scan(string scanRoot, long minSizeBytes, IProgress<int>? progress, CancellationToken ct, string[] exclusions)
+    {
+        ct.ThrowIfCancellationRequested();
+        bool IsExcluded(string path) => exclusions.Any(excluded => Internal.FileUtilities.IsNormalizedPathUnder(path, excluded));
+        if (IsExcluded(scanRoot)) return new LargeFileScanReport([], 0, []);
+        if (MigrationPathPolicy.ContainsDirectoryLink(scanRoot))
+            throw new IOException("扫描目录包含联接或符号链接，请选择实际目录");
+        if (!File.GetAttributes(scanRoot).HasFlag(FileAttributes.Directory))
+            throw new ArgumentException("扫描位置不是目录", nameof(scanRoot));
         var results = new List<LargeFileEntry>();
+        var unreadable = 0;
+        var samples = new List<string>();
+        void RecordUnreadable(string path, Exception error)
+        {
+            unreadable++;
+            if (samples.Count < 10) samples.Add($"{path}：{error.Message}");
+        }
         var scanned = 0;
+        var lastReported = -1;
+        var feedback = System.Diagnostics.Stopwatch.StartNew();
         var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var (root, recursive) in EnumerateRoots().Distinct())
+        foreach (var (root, recursive) in new[] { (scanRoot, true) })
         {
             ct.ThrowIfCancellationRequested();
             if (!Directory.Exists(root))
             {
-                continue;
+                throw new DirectoryNotFoundException($"扫描目录不存在或无法访问：{root}");
             }
 
             var pending = new Stack<string>();
@@ -110,57 +144,69 @@ public sealed class LargeFileScanner
             {
                 ct.ThrowIfCancellationRequested();
                 var dir = pending.Pop();
+                if (IsExcluded(dir)) continue;
                 if (!visited.Add(dir))
                 {
                     continue;
                 }
 
-                IEnumerable<string> files;
                 try
                 {
-                    files = Directory.EnumerateFiles(dir);
+                    SysMgr.Core.SystemAccess.FileSystemLinkGuard.EnsureNoLinks(dir, requireExists: true);
+                    if (File.GetAttributes(dir).HasFlag(FileAttributes.ReparsePoint))
+                    {
+                        RecordUnreadable(dir, new IOException("目录包含链接，未扫描链接目标"));
+                        continue;
+                    }
+                    foreach (var info in new DirectoryInfo(dir).EnumerateFiles())
+                    {
+                        ct.ThrowIfCancellationRequested();
+                        if (IsExcluded(info.FullName)) continue;
+                        scanned++;
+                        if (scanned % 200 == 0 && (lastReported < 0 || feedback.ElapsedMilliseconds >= 200))
+                        {
+                            progress?.Report(scanned);
+                            lastReported = scanned;
+                            feedback.Restart();
+                            ct.ThrowIfCancellationRequested();
+                            SysMgr.Core.SystemAccess.FileSystemLinkGuard.EnsureNoLinks(dir, requireExists: true);
+                        }
+
+                        try
+                        {
+                            var attributes = info.Attributes;
+                            if (attributes.HasFlag(FileAttributes.ReparsePoint))
+                            {
+                                RecordUnreadable(info.FullName, new IOException("文件包含链接，未扫描链接目标"));
+                                continue;
+                            }
+                            if (!info.Exists || info.Length < minSizeBytes
+                                || SkippedFileNames.Contains(info.Name)
+                                || attributes.HasFlag(FileAttributes.System))
+                            {
+                                continue;
+                            }
+
+                            SysMgr.Core.SystemAccess.FileSystemLinkGuard.EnsureNoLinks(info.FullName, requireExists: true);
+                            var category = Classify(info.Extension);
+                            results.Add(new LargeFileEntry(
+                                info.FullName,
+                                info.Name,
+                                info.Length,
+                                category));
+                        }
+                        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+                        {
+                            RecordUnreadable(info.FullName, ex);
+                        }
+                    }
                 }
                 catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
                 {
+                    if (string.Equals(dir, scanRoot, StringComparison.OrdinalIgnoreCase))
+                        throw new IOException($"无法读取扫描根目录：{scanRoot}", ex);
+                    RecordUnreadable(dir, ex);
                     continue;
-                }
-
-                foreach (var file in files)
-                {
-                    scanned++;
-                    if (scanned % 200 == 0)
-                    {
-                        progress?.Report(scanned);
-                    }
-
-                    try
-                    {
-                        var info = new FileInfo(file);
-                        if (!info.Exists
-                            || info.Length < minSizeBytes
-                            || SkippedFileNames.Contains(info.Name)
-                            || info.Attributes.HasFlag(FileAttributes.System)
-                            || info.Attributes.HasFlag(FileAttributes.ReparsePoint))
-                        {
-                            continue;
-                        }
-
-                        var category = Classify(info.Extension);
-                        if (category is null)
-                        {
-                            continue;
-                        }
-
-                        results.Add(new LargeFileEntry(
-                            info.FullName,
-                            info.Name,
-                            info.Length,
-                            category.Value));
-                    }
-                    catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
-                    {
-                        // 单个文件不可读时跳过
-                    }
                 }
 
                 if (!recursive)
@@ -168,45 +214,55 @@ public sealed class LargeFileScanner
                     continue;
                 }
 
-                IEnumerable<string> subDirs;
                 try
                 {
-                    subDirs = Directory.EnumerateDirectories(dir);
-                }
-                catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
-                {
-                    continue;
-                }
-
-                foreach (var sub in subDirs)
-                {
-                    var name = Path.GetFileName(sub);
-                    if (SkippedDirectoryNames.Contains(name))
+                    SysMgr.Core.SystemAccess.FileSystemLinkGuard.EnsureNoLinks(dir, requireExists: true);
+                    foreach (var sub in Directory.EnumerateDirectories(dir))
                     {
-                        continue;
-                    }
-                    try
-                    {
-                        if (File.GetAttributes(sub).HasFlag(FileAttributes.ReparsePoint))
+                        ct.ThrowIfCancellationRequested();
+                        if (IsExcluded(sub)) continue;
+                        var name = Path.GetFileName(sub);
+                        if (SkippedDirectoryNames.Contains(name)
+                            && (string.Equals(dir, scanRoot, StringComparison.OrdinalIgnoreCase)
+                                || name.Equals("node_modules", StringComparison.OrdinalIgnoreCase)
+                                || name.Equals(".git", StringComparison.OrdinalIgnoreCase)
+                                || name.Equals(".svn", StringComparison.OrdinalIgnoreCase)))
                         {
                             continue;
                         }
+                        try
+                        {
+                            if (File.GetAttributes(sub).HasFlag(FileAttributes.ReparsePoint))
+                            {
+                                RecordUnreadable(sub, new IOException("目录包含链接，未扫描链接目标"));
+                                continue;
+                            }
+                        }
+                        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+                        {
+                            RecordUnreadable(sub, ex);
+                            continue;
+                        }
+                        pending.Push(sub);
                     }
-                    catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
-                    {
-                        continue;
-                    }
-                    pending.Push(sub);
+                }
+                catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+                {
+                    if (string.Equals(dir, scanRoot, StringComparison.OrdinalIgnoreCase))
+                        throw new IOException($"无法枚举扫描根目录：{scanRoot}", ex);
+                    RecordUnreadable(dir, ex);
+                    continue;
                 }
             }
         }
 
-        progress?.Report(scanned);
-        return results
-            .GroupBy(r => r.Path, StringComparer.OrdinalIgnoreCase)
-            .Select(g => g.First())
+        if (lastReported != scanned) progress?.Report(scanned);
+        ct.ThrowIfCancellationRequested();
+        SysMgr.Core.SystemAccess.FileSystemLinkGuard.EnsureNoLinks(scanRoot, requireExists: true);
+        return new LargeFileScanReport(results
             .OrderByDescending(r => r.SizeBytes)
-            .ToList();
+            .ThenBy(r => r.Path, StringComparer.OrdinalIgnoreCase)
+            .ToList(), unreadable, samples);
     }
 
     private static IEnumerable<(string Root, bool Recursive)> EnumerateRoots()
@@ -214,6 +270,6 @@ public sealed class LargeFileScanner
         yield return (@"C:\", true);
     }
 
-    private static LargeFileCategory? Classify(string extension)
-        => CategoryMap.TryGetValue(extension, out var category) ? category : null;
+    private static LargeFileCategory Classify(string extension)
+        => CategoryMap.TryGetValue(extension, out var category) ? category : LargeFileCategory.Other;
 }

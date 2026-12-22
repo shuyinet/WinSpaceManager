@@ -36,7 +36,8 @@ public sealed record SysMgrServices(
     IConfigStore Config,
     IVisualizationService Visualization,
     IStartupService Startup,
-    IShredService Shred);
+    IShredService Shred,
+    IDestructiveOpQueue OpQueue);
 
 /// <summary>
 /// 组合根（TDD §3.1 L1 启动初始化）。
@@ -45,14 +46,16 @@ public sealed record SysMgrServices(
 /// </summary>
 public static class CompositionRoot
 {
+    private static readonly Lazy<ApplicationDataPaths> ResolvedPaths = new(() => ApplicationDataPaths.Resolve(
+        AppContext.BaseDirectory, Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Environment.GetCommandLineArgs().Skip(1)));
+    internal static ApplicationDataPaths Paths => ResolvedPaths.Value;
+    internal static string DataDirectory => Paths.Directory;
     /// <summary>构造并装配全部 V1 服务。</summary>
     public static SysMgrServices Build()
     {
         var baseDir = AppContext.BaseDirectory;
         var rulesDir = Path.Combine(baseDir, "rules");
-        var dataDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "sysmgr");
+        var dataDir = DataDirectory;
         Directory.CreateDirectory(dataDir);
 
         // ---- Infra 端口适配器 ----
@@ -66,12 +69,14 @@ public static class CompositionRoot
 
         // ---- Core 横切实现 ----
         var logger = new OperationLogger(Path.Combine(dataDir, "history.jsonl"));
-        var config = new JsonConfigStore(Path.Combine(dataDir, "config.json"));
+        var config = new JsonConfigStore(Paths.ConfigurationFile);
         var safety = new SafetyClassifier(LoadCriticalPrefixes(rulesDir));
         var rollback = new FileRollbackEngine(
-            Path.Combine(dataDir, "rollback"), registry, knownFolders, taskQuery);
+            Path.Combine(dataDir, "rollback"), registry, knownFolders, taskQuery, new FileStreamQuery(), new FileIdentityQuery(), new WindowsFileCopy(),
+            directoryStreamCopy: new DirectoryStreamCopy(), availableBytes: SysMgr.Infra.Native.DiskSpaceNative.GetAvailableBytes,
+            allocationUnit: SysMgr.Infra.Native.DiskSpaceNative.GetAllocationUnitBytes);
         var executor = new WindowsOperationExecutor(
-            registry, serviceQuery, taskQuery, recycleBin, links, processes, knownFolders);
+            registry, serviceQuery, taskQuery, recycleBin, links, processes, knownFolders, cleanupConfig: config);
         var queue = new DestructiveOpQueue(rollback, executor, logger);
         var rules = new JsonRuleSetManager(rulesDir);
         var network = new ManagedNetworkWhitelist();
@@ -92,9 +97,9 @@ public static class CompositionRoot
             registry, processes, serviceQuery, taskQuery);
         var residual = new ResidualService(
             registry, serviceQuery, taskQuery);
-        var cslim = new CSlimService(registry, knownFolders);
+        var cslim = new CSlimService(registry, knownFolders, serviceQuery);
         var cleanup = new CleanupService(recycleBin, processes);
-        var migration = new MigrationService();
+        var migration = new MigrationService(processes, serviceQuery, taskQuery, new FileStreamQuery());
         var visualization = new VisualizationService();
         var startup = new StartupService(registry, taskQuery);
         var shred = new ShredService();
@@ -112,7 +117,7 @@ public static class CompositionRoot
 
         return new SysMgrServices(
             uninstall, residual, cslim, cleanup, migration, coordinator,
-            logger, rollback, trust, config, visualization, startup, shred);
+            logger, rollback, trust, config, visualization, startup, shred, queue);
     }
 
     /// <summary>

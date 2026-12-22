@@ -1,0 +1,11 @@
+{
+  "measuredAt": "2026-12-21T14:14:52.6858486+08:00",
+  "bytes": 16777216,
+  "interruptedDuringCopy": true,
+  "partialWasPresent": true,
+  "recordedPartialRemoved": true,
+  "separateProcess": true,
+  "uncommittedSnapshotFound": true,
+  "restoredContentVerified": true,
+  "note": "Controlled process exit during native copy; separate process recovery. Not power-loss coverage."
+}

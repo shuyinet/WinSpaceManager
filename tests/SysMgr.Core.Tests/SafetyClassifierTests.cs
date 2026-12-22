@@ -14,6 +14,15 @@ public sealed class SafetyClassifierTests
 
     private readonly SafetyClassifier _classifier = new(CriticalPrefixes);
 
+    [Theory]
+    [InlineData(@"C:\Users\a\AppData\Local\Microsoft\Office\16.0\OfficeFileCache\data")]
+    [InlineData(@"C:\ProgramData\Package Cache\installer.msi")]
+    [InlineData(@"C:\Temp\backups\document.docx")]
+    [InlineData(@"C:\Users\a\AppData\Local\Tencent\QQGuild")]
+    public void RecoveryAndApplicationDataAreNotAutomaticallyReclaimable(string path)
+    {
+        Assert.Equal(SafetyLevel.Medium, _classifier.Classify(new FileItem(path, 1)).Level);
+    }
     [Fact]
     public void 系统关键路径判Low()
     {

@@ -1,0 +1,119 @@
+{
+  "measuredAt": "2026-12-21T21:56:01.4122237+08:00",
+  "files": 2000,
+  "filesWithNamedStream": 200,
+  "results": [
+    {
+      "mode": "individual-files",
+      "round": 0,
+      "streams": false,
+      "bytes": 256000,
+      "milliseconds": 37.4997,
+      "allocatedBytes": 192096
+    },
+    {
+      "mode": "individual-files",
+      "round": 0,
+      "streams": true,
+      "bytes": 358400,
+      "milliseconds": 60.5671,
+      "allocatedBytes": 91488
+    },
+    {
+      "mode": "individual-files",
+      "round": 1,
+      "streams": false,
+      "bytes": 256000,
+      "milliseconds": 37.6142,
+      "allocatedBytes": 192096
+    },
+    {
+      "mode": "individual-files",
+      "round": 1,
+      "streams": true,
+      "bytes": 358400,
+      "milliseconds": 59.2833,
+      "allocatedBytes": 91296
+    },
+    {
+      "mode": "individual-files",
+      "round": 2,
+      "streams": false,
+      "bytes": 256000,
+      "milliseconds": 43.0237,
+      "allocatedBytes": 192096
+    },
+    {
+      "mode": "individual-files",
+      "round": 2,
+      "streams": true,
+      "bytes": 358400,
+      "milliseconds": 56.2863,
+      "allocatedBytes": 91296
+    },
+    {
+      "mode": "production-directory",
+      "round": 0,
+      "streams": false,
+      "bytes": 256000,
+      "milliseconds": 4.0475,
+      "allocatedBytes": 721640
+    },
+    {
+      "mode": "production-directory",
+      "round": 0,
+      "streams": true,
+      "bytes": 358400,
+      "milliseconds": 61.4457,
+      "allocatedBytes": 812608
+    },
+    {
+      "mode": "production-directory",
+      "round": 1,
+      "streams": true,
+      "bytes": 358400,
+      "milliseconds": 61.9504,
+      "allocatedBytes": 812608
+    },
+    {
+      "mode": "production-directory",
+      "round": 1,
+      "streams": false,
+      "bytes": 256000,
+      "milliseconds": 2.0379,
+      "allocatedBytes": 721408
+    },
+    {
+      "mode": "production-directory",
+      "round": 2,
+      "streams": false,
+      "bytes": 256000,
+      "milliseconds": 5.1977,
+      "allocatedBytes": 721312
+    },
+    {
+      "mode": "production-directory",
+      "round": 2,
+      "streams": true,
+      "bytes": 358400,
+      "milliseconds": 60.9673,
+      "allocatedBytes": 764512
+    },
+    {
+      "mode": "production-directory",
+      "round": 3,
+      "streams": true,
+      "bytes": 358400,
+      "milliseconds": 58.4316,
+      "allocatedBytes": 764512
+    },
+    {
+      "mode": "production-directory",
+      "round": 3,
+      "streams": false,
+      "bytes": 256000,
+      "milliseconds": 1.0417,
+      "allocatedBytes": 673312
+    }
+  ]
+}

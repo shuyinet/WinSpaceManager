@@ -21,7 +21,8 @@ public sealed record UninstallItem(
     bool IsLongUnused,            // 长期未用标记（FR-01，阈值可配默认 90 天）
     DateTimeOffset? LastUsedTime, // Prefetch *.pf 最后写入时间
     bool HasStartupEntry,         // 是否仍存在启动项（FR-01 复合判定第 3 项）
-    string? IconPath = null)      // 可用于提取图标的程序/图标文件（DisplayIcon 优先）
+    string? IconPath = null,
+    string? RegistryKeyPath = null)
 {
     // Name-based hints, deliberately limited to recognizable shared runtime products.
     public bool IsRuntimeLibrary =>

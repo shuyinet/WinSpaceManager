@@ -3,14 +3,22 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       Title="设置">
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="Transparent">
-        <StackPanel Margin="26,18,26,24">
+    <Page.InputBindings>
+        <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveCommand}" />
+    </Page.InputBindings>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+    <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="Transparent">
+        <StackPanel Margin="26,18,26,24" IsEnabled="{Binding CanEditSettings}">
 
             <!-- ===== 页头 ===== -->
             <Grid Margin="2,0,0,18">
                 <StackPanel>
                     <TextBlock Text="设置" Style="{StaticResource PageTitle}" />
-                    <TextBlock Text="全局偏好、隐私选项与安全说明；更改即时保存到本地 config.json"
+                    <TextBlock Text="全局偏好、隐私选项与安全说明；更改后点击保存"
                                Style="{StaticResource PageSubtitle}" />
                 </StackPanel>
             </Grid>
@@ -110,14 +118,51 @@
                 </StackPanel>
             </Border>
 
-            <!-- ===== 保存栏 ===== -->
-            <Border Style="{StaticResource TechCardAlt}" Margin="0,0,0,14" Padding="16,12">
-                <Grid>
-                    <TextBlock Text="{Binding StatusText}" FontSize="12.5" VerticalAlignment="Center"
-                               Foreground="{StaticResource AccentBrightBrush}" />
-                    <Button Style="{StaticResource GlowButton}" HorizontalAlignment="Right"
-                            Content="保存设置" Command="{Binding SaveCommand}" Width="132" />
-                </Grid>
+            <Border Style="{StaticResource TechCard}" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="浏览器自定义数据目录" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="每行填写名称=绝对路径，支持 Chrome、Edge、Firefox、Brave、Opera、Vivaldi。留空使用默认位置；保存后下次扫描生效。Firefox 填写包含 Profiles 的目录。"
+                               TextWrapping="Wrap" Margin="0,8,0,8" />
+                    <TextBox Text="{Binding BrowserLocationsText, UpdateSourceTrigger=PropertyChanged}"
+                             AcceptsReturn="True" MinHeight="90" MaxHeight="180" VerticalScrollBarVisibility="Auto" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource TechCard}" Margin="0,0,0,14" Padding="18,14">
+                <StackPanel>
+                    <TextBlock Text="开发工具缓存位置" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="缓存搬到其他磁盘后，可在此填写实际缓存目录。请勿选择用户主目录、桌面、文档或整个应用数据目录。留空使用默认位置；保存后下次扫描生效。"
+                               TextWrapping="Wrap" Margin="0,8,0,10" />
+                    <TextBlock Text="pip 缓存根目录（包含 http、http-v2 或 wheels）" Margin="0,0,0,5" />
+                    <DockPanel Margin="0,0,0,10">
+                        <Button DockPanel.Dock="Right" Content="选择目录" Command="{Binding BrowsePipCacheCommand}" Style="{StaticResource GhostButton}" Margin="8,0,0,0" />
+                        <TextBox Text="{Binding PipCachePath, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="pip 缓存根目录" />
+                    </DockPanel>
+                    <TextBlock Text="npm 缓存根目录（包含 _cacache 或 _npx）" Margin="0,0,0,5" />
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="选择目录" Command="{Binding BrowseNpmCacheCommand}" Style="{StaticResource GhostButton}" Margin="8,0,0,0" />
+                        <TextBox Text="{Binding NpmCachePath, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="npm 缓存根目录" />
+                    </DockPanel>
+                    <TextBlock Text="npm 独立日志目录（仅检测顶层 .log；留空使用缓存根下的 _logs）" Margin="0,10,0,5" />
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="选择目录" Command="{Binding BrowseNpmLogsCommand}" Style="{StaticResource GhostButton}" Margin="8,0,0,0" />
+                        <TextBox Text="{Binding NpmLogsPath, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="npm 独立日志目录" />
+                    </DockPanel>
+                    <TextBlock Text="NuGet 全局包目录（直接选择 packages 文件夹）" Margin="0,10,0,5" />
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="选择目录" Command="{Binding BrowseNuGetPackagesCommand}" Style="{StaticResource GhostButton}" Margin="8,0,0,0" />
+                        <TextBox Text="{Binding NuGetPackagesPath, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="NuGet 全局包目录" />
+                    </DockPanel>
+                    <TextBlock Text="NuGet HTTP 缓存目录（直接选择 v3-cache 文件夹）" Margin="0,10,0,5" />
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="选择目录" Command="{Binding BrowseNuGetHttpCacheCommand}" Style="{StaticResource GhostButton}" Margin="8,0,0,0" />
+                        <TextBox Text="{Binding NuGetHttpCachePath, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="NuGet HTTP 缓存目录" />
+                    </DockPanel>
+                    <TextBlock Text="NuGet 插件缓存目录（直接选择 plugins-cache 文件夹）" Margin="0,10,0,5" />
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="选择目录" Command="{Binding BrowseNuGetPluginsCacheCommand}" Style="{StaticResource GhostButton}" Margin="8,0,0,0" />
+                        <TextBox Text="{Binding NuGetPluginsCachePath, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="NuGet 插件缓存目录" />
+                    </DockPanel>
+                </StackPanel>
             </Border>
 
             <!-- ===== V3 占位：钱包 / AI / 在线更新 ===== -->
@@ -191,7 +236,7 @@
                             <TextBlock Margin="0,3" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}"
                                        Text="• 大文件搬家期间请勿中断；SHA-256 校验通过后才会删除源文件。" />
                             <TextBlock Margin="0,3" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}"
-                                       Text="• 所有破坏性操作均先生成影子备份，失败时自动回滚。" />
+                                       Text="• 垃圾永久清理不保留内容备份，无法撤回。搬家失败时会尝试回滚；出现冲突请查看恢复报告。" TextWrapping="Wrap" />
                         </ItemsControl.Items>
                     </ItemsControl>
                 </StackPanel>
@@ -233,4 +278,18 @@
 
         </StackPanel>
     </ScrollViewer>
+        <Border Grid.Row="1" Style="{StaticResource TechCardAlt}" Margin="26,0,26,16" Padding="16,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding StatusText}" FontSize="12.5" VerticalAlignment="Center"
+                           TextWrapping="Wrap" Foreground="{StaticResource AccentBrightBrush}" />
+                <Button Grid.Column="1" Style="{StaticResource GlowButton}" Content="保存设置"
+                        Command="{Binding SaveCommand}" Width="132" Margin="16,0,0,0"
+                        ToolTip="保存设置 (Ctrl+S)" AutomationProperties.Name="保存设置，快捷键 Ctrl+S" />
+            </Grid>
+        </Border>
+    </Grid>
 </Page>

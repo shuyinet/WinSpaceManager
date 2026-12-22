@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Data;
 using SysMgr.App.Converters;
+using SysMgr.App.Collections;
 using SysMgr.Core.Queue;
 using SysMgr.Modules;
 using SysMgr.Modules.Uninstall;
@@ -18,8 +19,12 @@ namespace SysMgr.App.ViewModels;
 public sealed class UninstallViewModel : ViewModelBase
 {
     private readonly SysMgrServices _services;
+    private readonly Func<IProgress<ScanProgress>?, CancellationToken, IAsyncEnumerable<UninstallItem>> _inventory;
     private CancellationTokenSource? _scanCts;
     private bool _isScanning;
+    private bool _isUninstalling;
+    private readonly Func<UninstallItem, UninstallMode, Task> _uninstallAttempt;
+    private int _attemptVersion;
     private string _statusText = "点击「扫描已装软件」开始";
     private string _filter = string.Empty;
     private UninstallItem? _selected;
@@ -27,11 +32,12 @@ public sealed class UninstallViewModel : ViewModelBase
     private bool _showSystemApps;
     private int _categoryIndex;
     private int _sortIndex;
+    private bool _hasScanned;
 
     public int CategoryIndex
     {
         get => _categoryIndex;
-        set { if (Set(ref _categoryIndex, value)) { ItemsView.Refresh(); RecomputeDriveStats(); } }
+        set { if (Set(ref _categoryIndex, value)) RefreshFilter(); }
     }
 
     public int SortIndex
@@ -57,21 +63,26 @@ public sealed class UninstallViewModel : ViewModelBase
     }
     private string _driveSummaryText = "尚未扫描";
 
-    public UninstallViewModel(SysMgrServices services)
+    public UninstallViewModel(SysMgrServices services) : this(services, null) { }
+
+    internal UninstallViewModel(SysMgrServices services, Func<UninstallItem, UninstallMode, Task>? uninstallAttempt,
+        Func<IProgress<ScanProgress>?, CancellationToken, IAsyncEnumerable<UninstallItem>>? inventory = null)
     {
         _services = services;
+        _inventory = inventory ?? ((progress, token) => services.Uninstall.ScanInstalledAsync(progress, token));
+        _uninstallAttempt = uninstallAttempt ?? RunUninstallAttemptAsync;
         ItemsView = CollectionViewSource.GetDefaultView(Items);
         ItemsView.Filter = MatchesFilter;
-        ScanCommand = new AsyncRelayCommand(_ => ScanAsync(), _ => !IsScanning);
+        ScanCommand = new AsyncRelayCommand(_ => ScanAsync(), _ => !IsBusy);
         CancelScanCommand = new RelayCommand(_ => _scanCts?.Cancel(), _ => IsScanning);
         UninstallStandardCommand = new AsyncRelayCommand(
-            _ => UninstallAsync(UninstallMode.Standard), _ => Selected is not null && !IsScanning);
+            _ => UninstallAsync(UninstallMode.Standard), _ => Selected is not null && !IsBusy);
         UninstallForceCommand = new AsyncRelayCommand(
-            _ => UninstallAsync(UninstallMode.Force), _ => Selected is not null && !IsScanning);
+            _ => UninstallAsync(UninstallMode.Force), _ => Selected is not null && !IsBusy);
         OpenFolderCommand = new RelayCommand(p => OpenInstallFolder(p as UninstallItem ?? Selected));
         RowUninstallCommand = new RelayCommand(p =>
         {
-            if (p is not UninstallItem item || IsScanning)
+            if (p is not UninstallItem item || IsBusy)
             {
                 return;
             }
@@ -79,7 +90,7 @@ public sealed class UninstallViewModel : ViewModelBase
             // 行内按钮不依赖 DataGrid 当前选中行，先同步选中再执行标准卸载
             Selected = item;
             _ = RunUninstallAsync(item, UninstallMode.Standard);
-        });
+        }, _ => !IsBusy);
     }
 
     /// <summary>行内「打开目录」：跳转到安装文件夹（资源管理器）。</summary>
@@ -88,7 +99,7 @@ public sealed class UninstallViewModel : ViewModelBase
     /// <summary>行内「卸载」：选中该行并走标准卸载流程。</summary>
     public RelayCommand RowUninstallCommand { get; }
 
-    public ObservableCollection<UninstallItem> Items { get; } = new();
+    public BulkObservableCollection<UninstallItem> Items { get; } = new();
 
     /// <summary>
     /// 列表视图（过滤 + 排序）。用 ICollectionView 而非 IEnumerable，
@@ -111,12 +122,20 @@ public sealed class UninstallViewModel : ViewModelBase
         {
             if (Set(ref _isScanning, value))
             {
-                ScanCommand.RaiseCanExecuteChanged();
-                CancelScanCommand.RaiseCanExecuteChanged();
-                UninstallStandardCommand.RaiseCanExecuteChanged();
-                UninstallForceCommand.RaiseCanExecuteChanged();
+                RefreshBusy();
             }
         }
+    }
+
+    public bool IsBusy => IsScanning || _isUninstalling;
+    private void RefreshBusy()
+    {
+        OnPropertyChanged(nameof(IsBusy));
+        ScanCommand.RaiseCanExecuteChanged();
+        CancelScanCommand.RaiseCanExecuteChanged();
+        UninstallStandardCommand.RaiseCanExecuteChanged();
+        UninstallForceCommand.RaiseCanExecuteChanged();
+        RowUninstallCommand.RaiseCanExecuteChanged();
     }
 
     public string StatusText { get => _statusText; private set => Set(ref _statusText, value); }
@@ -129,6 +148,8 @@ public sealed class UninstallViewModel : ViewModelBase
             if (Set(ref _filter, value))
             {
                 ItemsView.Refresh();
+                RecomputeDriveStats();
+                ClearHiddenSelection();
             }
         }
     }
@@ -169,6 +190,7 @@ public sealed class UninstallViewModel : ViewModelBase
             {
                 ItemsView.Refresh();
                 RecomputeDriveStats();
+                ClearHiddenSelection();
                 OnPropertyChanged(nameof(SystemToggleText));
             }
         }
@@ -206,9 +228,23 @@ public sealed class UninstallViewModel : ViewModelBase
                 group.Sum(i => i.EstimatedSizeBytes ?? 0)));
         }
 
+        var unknown = visible.Count(i => i.EstimatedSizeBytes is null);
         DriveSummaryText = visible.Count == 0
-            ? "尚未扫描"
-            : $"共 {visible.Count} 款 · {BytesFormatter.Format(visible.Sum(i => i.EstimatedSizeBytes ?? 0)) ?? "—"}";
+            ? Items.Count > 0 ? "没有匹配的软件" : _hasScanned ? "未发现软件" : "尚未扫描"
+            : $"共 {visible.Count} 款 · 已知大小 {BytesFormatter.Format(visible.Sum(i => i.EstimatedSizeBytes ?? 0)) ?? "—"}"
+              + (unknown > 0 ? $" · {unknown} 款大小未知" : string.Empty);
+    }
+
+    private void ClearHiddenSelection()
+    {
+        if (Selected is { } selected && !MatchesFilter(selected)) Selected = null;
+    }
+
+    private void RefreshFilter()
+    {
+        ItemsView.Refresh();
+        RecomputeDriveStats();
+        ClearHiddenSelection();
     }
 
     public AsyncRelayCommand ScanCommand { get; }
@@ -216,31 +252,57 @@ public sealed class UninstallViewModel : ViewModelBase
     public AsyncRelayCommand UninstallStandardCommand { get; }
     public AsyncRelayCommand UninstallForceCommand { get; }
 
-    private async Task ScanAsync()
+    internal async Task ScanAsync()
     {
-        IsScanning = true;
-        Items.Clear();
-        RecomputeDriveStats();
+        if (IsBusy) return;
         _scanCts = new CancellationTokenSource();
-        var progress = new Progress<ScanProgress>(p =>
+        var scan = _scanCts;
+        var retained = Items.Count > 0;
+        var selectionId = Selected?.SoftwareId;
+        var pending = new List<UninstallItem>();
+        IsScanning = true;
+        StatusText = retained ? "正在刷新软件清单，当前显示上次结果…" : "正在读取软件清单…";
+        RecomputeDriveStats();
+        var progress = new InventoryCapture(new Progress<ScanProgress>(p =>
         {
             // 扫描结束后仍有排队回调，避免覆盖最终统计文案
-            if (IsScanning)
+            if (IsScanning && ReferenceEquals(scan, _scanCts) && !scan.IsCancellationRequested)
             {
-                StatusText = $"扫描中… 已发现 {p.ScannedCount} 项 {p.CurrentPath ?? string.Empty}";
+                StatusText = $"扫描中… 已发现 {p.ScannedCount} 项 {p.CurrentPath ?? string.Empty}"
+                    + (retained ? "（当前显示上次结果）" : string.Empty);
             }
-        });
+        }));
         try
         {
-            await foreach (var item in _services.Uninstall.ScanInstalledAsync(progress, _scanCts.Token))
+            await foreach (var item in _inventory(progress, scan.Token))
             {
-                Items.Add(item);
+                scan.Token.ThrowIfCancellationRequested();
+                pending.Add(item);
+                if (!retained) Items.Add(item);
             }
-            StatusText = $"共 {Items.Count} 款软件";
+            scan.Token.ThrowIfCancellationRequested();
+            if (progress.Final is { UnreadableCount: > 0 } final)
+                StatusText = $"扫描不完整，本次读到 {pending.Count} 款软件；{final.UnreadableCount} 处未能读取。{final.UnreadableSamples?.FirstOrDefault()}"
+                    + (retained ? "；已保留上次列表" : string.Empty);
+            else
+            {
+                if (retained)
+                {
+                    Items.ReplaceAll(pending);
+                    Selected = Items.FirstOrDefault(i => i.SoftwareId == selectionId && MatchesFilter(i));
+                }
+                _hasScanned = true;
+                StatusText = $"共 {Items.Count} 款软件";
+            }
         }
         catch (OperationCanceledException)
         {
-            StatusText = $"已取消，已加载 {Items.Count} 项";
+            StatusText = retained ? "刷新已取消，已保留上次列表" : $"已取消，已加载 {Items.Count} 项";
+        }
+        catch (Exception ex)
+        {
+            StatusText = $"扫描未完成，本次读到 {pending.Count} 项：{ex.Message}"
+                + (retained ? "；已保留上次列表" : string.Empty);
         }
         finally
         {
@@ -251,6 +313,16 @@ public sealed class UninstallViewModel : ViewModelBase
             OnPropertyChanged(nameof(HasItems));
             OnPropertyChanged(nameof(IsEmpty));
             OnPropertyChanged(nameof(SystemToggleText));
+        }
+    }
+
+    private sealed class InventoryCapture(IProgress<ScanProgress> observer) : IProgress<ScanProgress>
+    {
+        public ScanProgress? Final { get; private set; }
+        public void Report(ScanProgress value)
+        {
+            if (value.Phase == ScanPhase.Done) Final = value;
+            observer.Report(value);
         }
     }
 
@@ -279,34 +351,49 @@ public sealed class UninstallViewModel : ViewModelBase
     private Task UninstallAsync(UninstallMode mode)
         => Selected is null ? Task.CompletedTask : RunUninstallAsync(Selected, mode);
 
-    private async Task RunUninstallAsync(UninstallItem item, UninstallMode mode)
+    internal async Task RunUninstallAsync(UninstallItem item, UninstallMode mode)
     {
+        if (IsBusy) return;
+        _isUninstalling = true;
+        RefreshBusy();
+        try { await _uninstallAttempt(item, mode); }
+        finally { _isUninstalling = false; RefreshBusy(); }
+    }
+
+    private async Task RunUninstallAttemptAsync(UninstallItem item, UninstallMode mode)
+    {
+        var attempt = ++_attemptVersion;
+        var finished = false;
         StatusText = mode == UninstallMode.Force
-            ? $"正在强制卸载 {item.DisplayName}…"
-            : $"正在卸载 {item.DisplayName}…";
+            ? $"正在准备强制卸载信息：{item.DisplayName}…"
+            : $"正在准备卸载信息：{item.DisplayName}…";
         var options = new UninstallOptions(mode, KillProcesses, null);
         var progress = new Progress<OperationProgress>(p =>
-            StatusText = $"{item.DisplayName}：{p.Stage} ({p.CurrentActionIndex}/{p.TotalActions})");
+        {
+            if (_isUninstalling && !finished && attempt == _attemptVersion)
+                StatusText = $"{item.DisplayName}：{OperationProgressPresentation.Format(p)}";
+        });
 
         try
         {
             var result = await _services.Uninstall.EnqueueUninstallAsync(
                 item, options, progress, CancellationToken.None);
+            finished = true;
             if (result.Success)
             {
-                StatusText = $"{item.DisplayName} 卸载完成";
+                StatusText = $"{item.DisplayName} 卸载操作已执行" + OperationResultPresentation.WarningSuffix(result.Warnings);
                 Items.Remove(item);
                 RecomputeDriveStats();
                 OnPropertyChanged(nameof(SystemToggleText));
                 MessageBox.Show(
-                    $"「{item.DisplayName}」已卸载完成。",
+                    $"「{item.DisplayName}」的卸载操作已执行。" + OperationResultPresentation.WarningSuffix(result.Warnings),
                     "卸载完成",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
                 return;
             }
 
-            StatusText = $"卸载未完成：{result.Error}";
+            StatusText = OperationResultPresentation.Failure(result, "卸载");
             MessageBox.Show(
                 $"「{item.DisplayName}」卸载未完成。外部卸载程序所做的更改可能无法自动恢复，请重新扫描确认安装状态。\n\n原因：{result.Error}",
                 "卸载失败",
@@ -324,7 +411,7 @@ public sealed class UninstallViewModel : ViewModelBase
                     "结束进程并继续"))
             {
                 KillProcesses = true;
-                await RunUninstallAsync(item, mode);
+                await RunUninstallAttemptAsync(item, mode);
             }
         }
         catch (UninstallerNotFoundException)
@@ -337,7 +424,7 @@ public sealed class UninstallViewModel : ViewModelBase
                     $"未找到「{item.DisplayName}」的卸载程序，无法执行标准卸载。\n\n{extra}",
                     "强制卸载"))
             {
-                await RunUninstallAsync(item, UninstallMode.Force);
+                await RunUninstallAttemptAsync(item, UninstallMode.Force);
             }
         }
         catch (ExternalUninstallerTimeoutException)
@@ -347,7 +434,7 @@ public sealed class UninstallViewModel : ViewModelBase
                     $"「{item.DisplayName}」的卸载程序长时间没有响应，可改用强制卸载。",
                     "强制卸载"))
             {
-                await RunUninstallAsync(item, UninstallMode.Force);
+                await RunUninstallAttemptAsync(item, UninstallMode.Force);
             }
         }
         catch (Exception ex)
@@ -356,6 +443,7 @@ public sealed class UninstallViewModel : ViewModelBase
             MessageBox.Show($"「{item.DisplayName}」卸载异常：\n\n{ex.Message}", "卸载异常",
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
+        finally { finished = true; }
     }
 
     /// <summary>弹出确认对话框，返回用户是否选择了主操作。</summary>

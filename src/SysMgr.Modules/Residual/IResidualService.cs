@@ -22,8 +22,8 @@ public interface IResidualService : IModuleService
 {
     /// <summary>
     /// 扫描指定软件的残留（FR-RESIDUAL-01）。
-    /// 五维度：注册表（Uninstall 孤儿键 / App Paths / Shell Extensions / CLSID / Run 启动项）、
-    /// 文件系统（%ProgramFiles% 等六根目录）、服务与驱动、计划任务、启动项。
+    /// 五维度：注册表（Uninstall 孤儿键 / App Paths / Shell Extensions / CLSID）、
+    /// 文件系统（已知应用目录）、服务与驱动、计划任务、启动项（Run 键与开始菜单快捷方式）。
     /// 每个候选 Emit 前经 ISafetyClassifier.Classify 打级；流式返回避免大集合 OOM。
     /// </summary>
     IAsyncEnumerable<ResidualItem> ScanResidualAsync(

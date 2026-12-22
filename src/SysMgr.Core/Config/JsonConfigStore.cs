@@ -47,8 +47,13 @@ public sealed class JsonConfigStore : IConfigStore
         try
         {
             await EnsureLoadedCoreAsync(ct);
-            _root![sectionKey] = JsonSerializer.SerializeToNode(value);
-            await SaveAsync(ct);
+            var previous = (JsonObject)_root!.DeepClone();
+            try
+            {
+                _root[sectionKey] = JsonSerializer.SerializeToNode(value);
+                await SaveAsync(ct);
+            }
+            catch { _root = previous; throw; }
         }
         finally
         {
@@ -64,13 +69,45 @@ public sealed class JsonConfigStore : IConfigStore
         try
         {
             await EnsureLoadedCoreAsync(ct);
-            _root!.Remove(sectionKey);
-            await SaveAsync(ct);
+            var previous = (JsonObject)_root!.DeepClone();
+            try
+            {
+                _root.Remove(sectionKey);
+                await SaveAsync(ct);
+            }
+            catch { _root = previous; throw; }
         }
         finally
         {
             _gate.Release();
         }
+    }
+
+    /// <inheritdoc />
+    public async Task UpdateSectionsAsync(IReadOnlyDictionary<string, object?> values, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        var updates = values.ToArray();
+        foreach (var pair in updates) ArgumentException.ThrowIfNullOrEmpty(pair.Key);
+        ct.ThrowIfCancellationRequested();
+        if (updates.Length == 0) return;
+        await _gate.WaitAsync(ct);
+        try
+        {
+            await EnsureLoadedCoreAsync(ct);
+            var previous = (JsonObject)_root!.DeepClone();
+            try
+            {
+                foreach (var pair in updates)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    _root[pair.Key] = JsonSerializer.SerializeToNode(pair.Value);
+                }
+                await SaveAsync(ct);
+            }
+            catch { _root = previous; throw; }
+        }
+        finally { _gate.Release(); }
     }
 
     private async Task EnsureLoadedCoreAsync(CancellationToken ct)
@@ -83,7 +120,7 @@ public sealed class JsonConfigStore : IConfigStore
         if (File.Exists(_configFilePath))
         {
             var text = await File.ReadAllTextAsync(_configFilePath, ct);
-            _root = JsonNode.Parse(text) as JsonObject ?? new JsonObject();
+            _root = JsonNode.Parse(text) as JsonObject ?? throw new JsonException("配置文件根节点必须为对象，原文件已保留");
         }
         else
         {
@@ -94,9 +131,19 @@ public sealed class JsonConfigStore : IConfigStore
     private async Task SaveAsync(CancellationToken ct)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(_configFilePath)!);
-        var tmpPath = _configFilePath + ".tmp";
+        var tmpPath = _configFilePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
         var text = _root!.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
-        await File.WriteAllTextAsync(tmpPath, text, ct);
-        File.Move(tmpPath, _configFilePath, overwrite: true);
+        try
+        {
+            await File.WriteAllTextAsync(tmpPath, text, ct);
+            ct.ThrowIfCancellationRequested();
+            File.Move(tmpPath, _configFilePath, overwrite: true);
+        }
+        finally
+        {
+            try { File.Delete(tmpPath); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
     }
 }

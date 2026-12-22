@@ -1,0 +1,246 @@
+{
+  "measuredAt": "2026-12-22T14:45:59.3741992+08:00",
+  "note": "In-memory synthetic paths; no filesystem operations or GUI. Baseline preserves the previous pairwise ancestor search and summary rules. Warmed, sequential, alternating order; allocation counts are current-thread managed bytes, not peak memory. Does not measure frame rate or competitor performance.",
+  "runs": [
+    {
+      "count": 5000,
+      "overlap": false,
+      "round": 0,
+      "implementation": "baseline",
+      "elapsedMilliseconds": 190.708,
+      "allocatedBytes": 4761488,
+      "Bytes": 10000,
+      "HasUnresolvedOverlap": false
+    },
+    {
+      "count": 5000,
+      "overlap": false,
+      "round": 0,
+      "implementation": "indexed",
+      "elapsedMilliseconds": 15.7152,
+      "allocatedBytes": 4845112,
+      "Bytes": 10000,
+      "HasUnresolvedOverlap": false
+    },
+    {
+      "count": 5000,
+      "overlap": false,
+      "round": 1,
+      "implementation": "indexed",
+      "elapsedMilliseconds": 15.5647,
+      "allocatedBytes": 4845112,
+      "Bytes": 10000,
+      "HasUnresolvedOverlap": false
+    },
+    {
+      "count": 5000,
+      "overlap": false,
+      "round": 1,
+      "implementation": "baseline",
+      "elapsedMilliseconds": 189.3999,
+      "allocatedBytes": 4761488,
+      "Bytes": 10000,
+      "HasUnresolvedOverlap": false
+    },
+    {
+      "count": 5000,
+      "overlap": false,
+      "round": 2,
+      "implementation": "baseline",
+      "elapsedMilliseconds": 186.498,
+      "allocatedBytes": 4761488,
+      "Bytes": 10000,
+      "HasUnresolvedOverlap": false
+    },
+    {
+      "count": 5000,
+      "overlap": false,
+      "round": 2,
+      "implementation": "indexed",
+      "elapsedMilliseconds": 9.9878,
+      "allocatedBytes": 4845112,
+      "Bytes": 10000,
+      "HasUnresolvedOverlap": false
+    },
+    {
+      "count": 5000,
+      "overlap": true,
+      "round": 0,
+      "implementation": "baseline",
+      "elapsedMilliseconds": 195.4254,
+      "allocatedBytes": 5124928,
+      "Bytes": 10018,
+      "HasUnresolvedOverlap": true
+    },
+    {
+      "count": 5000,
+      "overlap": true,
+      "round": 0,
+      "implementation": "indexed",
+      "elapsedMilliseconds": 5.7081,
+      "allocatedBytes": 5048328,
+      "Bytes": 10018,
+      "HasUnresolvedOverlap": true
+    },
+    {
+      "count": 5000,
+      "overlap": true,
+      "round": 1,
+      "implementation": "indexed",
+      "elapsedMilliseconds": 12.5292,
+      "allocatedBytes": 5048328,
+      "Bytes": 10018,
+      "HasUnresolvedOverlap": true
+    },
+    {
+      "count": 5000,
+      "overlap": true,
+      "round": 1,
+      "implementation": "baseline",
+      "elapsedMilliseconds": 185.2194,
+      "allocatedBytes": 5124928,
+      "Bytes": 10018,
+      "HasUnresolvedOverlap": true
+    },
+    {
+      "count": 5000,
+      "overlap": true,
+      "round": 2,
+      "implementation": "baseline",
+      "elapsedMilliseconds": 181.649,
+      "allocatedBytes": 5124928,
+      "Bytes": 10018,
+      "HasUnresolvedOverlap": true
+    },
+    {
+      "count": 5000,
+      "overlap": true,
+      "round": 2,
+      "implementation": "indexed",
+      "elapsedMilliseconds": 16.5637,
+      "allocatedBytes": 5048328,
+      "Bytes": 10018,
+      "HasUnresolvedOverlap": true
+    },
+    {
+      "count": 10000,
+      "overlap": false,
+      "round": 0,
+      "implementation": "baseline",
+      "elapsedMilliseconds": 759.7277,
+      "allocatedBytes": 9529232,
+      "Bytes": 20000,
+      "HasUnresolvedOverlap": false
+    },
+    {
+      "count": 10000,
+      "overlap": false,
+      "round": 0,
+      "implementation": "indexed",
+      "elapsedMilliseconds": 49.0393,
+      "allocatedBytes": 9652784,
+      "Bytes": 20000,
+      "HasUnresolvedOverlap": false
+    },
+    {
+      "count": 10000,
+      "overlap": false,
+      "round": 1,
+      "implementation": "indexed",
+      "elapsedMilliseconds": 18.2713,
+      "allocatedBytes": 9652248,
+      "Bytes": 20000,
+      "HasUnresolvedOverlap": false
+    },
+    {
+      "count": 10000,
+      "overlap": false,
+      "round": 1,
+      "implementation": "baseline",
+      "elapsedMilliseconds": 756.9534,
+      "allocatedBytes": 9529232,
+      "Bytes": 20000,
+      "HasUnresolvedOverlap": false
+    },
+    {
+      "count": 10000,
+      "overlap": false,
+      "round": 2,
+      "implementation": "baseline",
+      "elapsedMilliseconds": 755.8901,
+      "allocatedBytes": 9529232,
+      "Bytes": 20000,
+      "HasUnresolvedOverlap": false
+    },
+    {
+      "count": 10000,
+      "overlap": false,
+      "round": 2,
+      "implementation": "indexed",
+      "elapsedMilliseconds": 36.4104,
+      "allocatedBytes": 9656816,
+      "Bytes": 20000,
+      "HasUnresolvedOverlap": false
+    },
+    {
+      "count": 10000,
+      "overlap": true,
+      "round": 0,
+      "implementation": "baseline",
+      "elapsedMilliseconds": 801.013,
+      "allocatedBytes": 10252680,
+      "Bytes": 20018,
+      "HasUnresolvedOverlap": true
+    },
+    {
+      "count": 10000,
+      "overlap": true,
+      "round": 0,
+      "implementation": "indexed",
+      "elapsedMilliseconds": 15.807,
+      "allocatedBytes": 10055464,
+      "Bytes": 20018,
+      "HasUnresolvedOverlap": true
+    },
+    {
+      "count": 10000,
+      "overlap": true,
+      "round": 1,
+      "implementation": "indexed",
+      "elapsedMilliseconds": 29.0786,
+      "allocatedBytes": 10055464,
+      "Bytes": 20018,
+      "HasUnresolvedOverlap": true
+    },
+    {
+      "count": 10000,
+      "overlap": true,
+      "round": 1,
+      "implementation": "baseline",
+      "elapsedMilliseconds": 774.6177,
+      "allocatedBytes": 10252672,
+      "Bytes": 20018,
+      "HasUnresolvedOverlap": true
+    },
+    {
+      "count": 10000,
+      "overlap": true,
+      "round": 2,
+      "implementation": "baseline",
+      "elapsedMilliseconds": 773.1512,
+      "allocatedBytes": 10252952,
+      "Bytes": 20018,
+      "HasUnresolvedOverlap": true
+    },
+    {
+      "count": 10000,
+      "overlap": true,
+      "round": 2,
+      "implementation": "indexed",
+      "elapsedMilliseconds": 20.4488,
+      "allocatedBytes": 10055464,
+      "Bytes": 20018,
+      "HasUnresolvedOverlap": true
+    }
+  ]
+}

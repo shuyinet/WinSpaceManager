@@ -19,6 +19,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="SysMgr.App.Tests" />
     <PackageReference Include="WPF-UI" Version="4.3.0" />
   </ItemGroup>
 

@@ -17,8 +17,8 @@
                     <TextBlock Text="扫描软件残留文件、注册表项与服务，安全清除并走回滚快照"
                                Style="{StaticResource PageSubtitle}" />
                 </StackPanel>
-                <Border Grid.Column="1" Style="{StaticResource Badge}" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding StatusText}" FontSize="12"
+                <Border Grid.Column="1" Style="{StaticResource Badge}" VerticalAlignment="Center" MaxWidth="420" Margin="12,0,0,0">
+                    <TextBlock Text="{Binding StatusText}" FontSize="12" TextWrapping="Wrap"
                                Foreground="{StaticResource AccentBrightBrush}" />
                 </Border>
             </Grid>
@@ -48,7 +48,7 @@
                                      VerticalContentAlignment="Center"
                                      BorderThickness="0" Background="Transparent"
                                      Foreground="{StaticResource TextPrimaryBrush}"
-                                     Text="{Binding SoftwareName, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding SoftwareName, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditSelection}" />
                         </Grid>
                     </Border>
 
@@ -60,32 +60,48 @@
                             Margin="8,0,0,0" />
 
                     <ui:ProgressRing Grid.Column="3" Width="28" Height="28" Margin="14,0,0,0"
-                                     IsIndeterminate="{Binding IsScanning}"
-                                     Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}" />
+                                     IsIndeterminate="{Binding IsBusy}"
+                                     Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
                 </Grid>
             </Border>
 
             <!-- ===== 残留列表 ===== -->
+            <WrapPanel Margin="0,0,0,10" IsEnabled="{Binding CanEditSelection}">
+                <TextBox Width="280" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,10,6"
+                         ToolTip="筛选描述、目标路径、类别、安全说明或匹配依据" AutomationProperties.Name="筛选残留结果" />
+                <Button Content="仅勾选筛选中的建议项" Command="{Binding SelectRecommendedCommand}" Style="{StaticResource GhostButton}" Margin="0,0,8,6" />
+                <Button Content="取消全部勾选" Command="{Binding ClearSelectionCommand}" Style="{StaticResource GhostButton}" Margin="0,0,0,6" />
+            </WrapPanel>
+            <TextBlock Text="{Binding SelectionSummary}" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,6" />
+            <TextBlock Text="筛选不会取消隐藏项目的勾选；清除将处理全部已勾选项目。悬停描述可查看匹配依据。"
+                       TextWrapping="Wrap" Foreground="{StaticResource TextMutedBrush}" FontSize="12" Margin="0,0,0,10" />
             <DataGrid Style="{StaticResource Dark.DataGrid}"
-                      ItemsSource="{Binding Items}"
+                      ItemsSource="{Binding ItemsView}"
                       AutoGenerateColumns="False"
                       IsReadOnly="False"
                       CanUserAddRows="False"
-                      MinHeight="220">
+                      MinHeight="220" MaxHeight="520" EnableRowVirtualization="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                      ScrollViewer.CanContentScroll="True" IsEnabled="{Binding CanEditSelection}">
                 <DataGrid.Columns>
                     <DataGridCheckBoxColumn Header="" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="0.4*" />
-                    <DataGridTextColumn Header="描述" Binding="{Binding Item.Description, Mode=OneWay}" Width="2*" />
-                    <DataGridTextColumn Header="类别" Binding="{Binding Item.Category, Mode=OneWay}" Width="0.9*" />
+                    <DataGridTemplateColumn Header="描述" SortMemberPath="Item.Description" Width="2*">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Item.Description}" ToolTip="{Binding EvidenceText}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="类别" Binding="{Binding CategoryText, Mode=OneWay}" Width="0.9*" />
                     <DataGridTextColumn Header="目标" Binding="{Binding Item.Target, Mode=OneWay}" Width="2*" />
-                    <DataGridTextColumn Header="安全等级" Binding="{Binding Item.Verdict.Level, Mode=OneWay}" Width="0.9*" />
-                    <DataGridTextColumn Header="大小" Binding="{Binding Item.EstimatedSizeBytes, Converter={StaticResource BytesFormatterStatic}, Mode=OneWay}" Width="0.9*" />
+                    <DataGridTextColumn Header="安全说明" Binding="{Binding SafetyText, Mode=OneWay}" SortMemberPath="Item.Verdict.Level" Width="0.9*" />
+                    <DataGridTextColumn Header="文件大小" Binding="{Binding SizeText, Mode=OneWay}" SortMemberPath="Item.EstimatedSizeBytes" Width="0.9*" />
                     <DataGridTextColumn Header="命中关键词" Binding="{Binding Item.MatchedBy, Mode=OneWay}" Width="1*" />
                 </DataGrid.Columns>
             </DataGrid>
 
             <!-- ===== 清除操作区 ===== -->
             <Border Style="{StaticResource TechCardAlt}" Margin="0,14,0,0" Padding="16,12">
-                <StackPanel Orientation="Horizontal">
+                <WrapPanel>
                     <ui:SymbolIcon Symbol="Warning24" Width="18" Height="18" Margin="0,0,10,0"
                                    Foreground="{StaticResource WarningBrush}" />
                     <TextBlock Text="勾选要清除的残留项后点击右侧按钮，操作将创建回滚快照"
@@ -93,13 +109,13 @@
                                VerticalAlignment="Center" Margin="0,0,18,0" />
                     <Button Style="{StaticResource DangerButton}" Content="清除勾选项"
                             Command="{Binding CleanCommand}" />
-                </StackPanel>
+                </WrapPanel>
             </Border>
 
             <!-- ===== 提示 ===== -->
             <TextBlock Margin="2,14,0,0" FontSize="12" TextWrapping="Wrap"
                        Foreground="{StaticResource TextMutedBrush}"
-                       Text="提示：High 等级默认勾选；Low 等级可能影响其他软件，默认不勾选，确认执行前会经 TRUST-02 预演逐项展示 Reason/Evidence。" />
+                       Text="提示：建议清理且大小已确认的文件通常默认勾选；谨慎处理项可能影响其他软件，请查看匹配依据并在清理预览中逐项确认。" />
         </StackPanel>
     </ScrollViewer>
 </Page>

@@ -1,0 +1,102 @@
+{
+  "measuredAt": "2026-12-22T18:09:42.3725228+08:00",
+  "note": "Synthetic independent paths; compares one full pass of scope generation, including index preparation. Previous UI generated each scope twice; this probe compares once for both. Warmed, alternating sequential runs. No filesystem operations, no GUI, no physical memory peak or end-to-end cleanup timing.",
+  "runs": [
+    {
+      "count": 1000,
+      "round": 0,
+      "implementation": "per-item",
+      "elapsedMilliseconds": 333.8384,
+      "allocatedBytes": 88015240,
+      "exclusionCount": 0
+    },
+    {
+      "count": 1000,
+      "round": 0,
+      "implementation": "prepared",
+      "elapsedMilliseconds": 1.4274,
+      "allocatedBytes": 840048,
+      "exclusionCount": 0
+    },
+    {
+      "count": 1000,
+      "round": 1,
+      "implementation": "prepared",
+      "elapsedMilliseconds": 1.5783,
+      "allocatedBytes": 840048,
+      "exclusionCount": 0
+    },
+    {
+      "count": 1000,
+      "round": 1,
+      "implementation": "per-item",
+      "elapsedMilliseconds": 301.6347,
+      "allocatedBytes": 88015240,
+      "exclusionCount": 0
+    },
+    {
+      "count": 1000,
+      "round": 2,
+      "implementation": "per-item",
+      "elapsedMilliseconds": 277.4431,
+      "allocatedBytes": 88015240,
+      "exclusionCount": 0
+    },
+    {
+      "count": 1000,
+      "round": 2,
+      "implementation": "prepared",
+      "elapsedMilliseconds": 1.5754,
+      "allocatedBytes": 840048,
+      "exclusionCount": 0
+    },
+    {
+      "count": 5000,
+      "round": 0,
+      "implementation": "per-item",
+      "elapsedMilliseconds": 6919.3937,
+      "allocatedBytes": 2200079240,
+      "exclusionCount": 0
+    },
+    {
+      "count": 5000,
+      "round": 0,
+      "implementation": "prepared",
+      "elapsedMilliseconds": 5.9733,
+      "allocatedBytes": 4161512,
+      "exclusionCount": 0
+    },
+    {
+      "count": 5000,
+      "round": 1,
+      "implementation": "prepared",
+      "elapsedMilliseconds": 5.098,
+      "allocatedBytes": 4161512,
+      "exclusionCount": 0
+    },
+    {
+      "count": 5000,
+      "round": 1,
+      "implementation": "per-item",
+      "elapsedMilliseconds": 6910.4233,
+      "allocatedBytes": 2200079240,
+      "exclusionCount": 0
+    },
+    {
+      "count": 5000,
+      "round": 2,
+      "implementation": "per-item",
+      "elapsedMilliseconds": 6915.8043,
+      "allocatedBytes": 2200079240,
+      "exclusionCount": 0
+    },
+    {
+      "count": 5000,
+      "round": 2,
+      "implementation": "prepared",
+      "elapsedMilliseconds": 5.4673,
+      "allocatedBytes": 4161512,
+      "exclusionCount": 0
+    }
+  ]
+}

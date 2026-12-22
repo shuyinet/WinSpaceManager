@@ -22,5 +22,12 @@ public partial class CSlimPage : System.Windows.Controls.Page
         };
     }
 
+    private void BrowseDestination_Click(object sender, System.Windows.RoutedEventArgs e)
+    {
+        if (ViewModel.IsScanning) return;
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "选择大文件迁移目标文件夹", Multiselect = false };
+        if (dialog.ShowDialog() == true && !ViewModel.IsScanning) ViewModel.DestinationRoot = dialog.FolderName;
+    }
+
     public CSlimViewModel ViewModel { get; }
 }

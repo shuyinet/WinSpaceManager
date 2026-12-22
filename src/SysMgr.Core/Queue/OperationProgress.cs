@@ -9,7 +9,10 @@ public sealed record OperationProgress(
     OperationStage Stage,
     int CurrentActionIndex,
     int TotalActions,
-    string? CurrentActionDescription);
+    string? CurrentActionDescription,
+    long? BytesTransferred = null,
+    long? TotalBytes = null,
+    string? Warning = null);
 
 public enum OperationStage
 {
@@ -17,5 +20,6 @@ public enum OperationStage
     Executing,
     Committing,
     RollingBack,
-    Done
+    Done,
+    Preparing
 }

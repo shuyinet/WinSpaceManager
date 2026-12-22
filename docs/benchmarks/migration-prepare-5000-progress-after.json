@@ -1,0 +1,49 @@
+{
+  "measuredAt": "2026-12-21T20:23:16.6925088+08:00",
+  "sampleFiles": 5000,
+  "sampleDirectories": 101,
+  "fileBytes": 128,
+  "volume": "E:\\",
+  "note": "Isolated plan preparation only; recording queue executes nothing and preview is auto-accepted by the probe. Three sequential runs, OS cache not cleared. No GUI, file copy/move, physical I/O, peak memory or competitor measurement. Stage boundaries use preview and hash progress callbacks.",
+  "runs": [
+    {
+      "iteration": 0,
+      "totalMilliseconds": 1625.9951,
+      "timeToPreviewMilliseconds": 1026.6667,
+      "hashingMilliseconds": 249.12169999999992,
+      "postHashMilliseconds": 349.8643000000002,
+      "preparationProgressReports": 4,
+      "managedAllocatedBytes": 22647624,
+      "fileActions": 5000,
+      "planActions": 5202,
+      "planHashesAndSourceContentVerified": true,
+      "targetNotCreated": true
+    },
+    {
+      "iteration": 1,
+      "totalMilliseconds": 1540.0194,
+      "timeToPreviewMilliseconds": 977.4874,
+      "hashingMilliseconds": 216.399,
+      "postHashMilliseconds": 345.89609999999993,
+      "preparationProgressReports": 4,
+      "managedAllocatedBytes": 21600872,
+      "fileActions": 5000,
+      "planActions": 5202,
+      "planHashesAndSourceContentVerified": true,
+      "targetNotCreated": true
+    },
+    {
+      "iteration": 2,
+      "totalMilliseconds": 1449.336,
+      "timeToPreviewMilliseconds": 914.2356,
+      "hashingMilliseconds": 194.96379999999988,
+      "postHashMilliseconds": 340.1291000000001,
+      "preparationProgressReports": 3,
+      "managedAllocatedBytes": 21615608,
+      "fileActions": 5000,
+      "planActions": 5202,
+      "planHashesAndSourceContentVerified": true,
+      "targetNotCreated": true
+    }
+  ]
+}

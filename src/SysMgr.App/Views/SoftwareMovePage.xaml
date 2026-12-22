@@ -30,6 +30,10 @@
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
                             </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource AccentBrightBrush}" />
+                                <Setter TargetName="Box" Property="BorderThickness" Value="2" />
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -46,6 +50,10 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
                 <StackPanel Orientation="Horizontal">
                     <Border Width="46" Height="46" CornerRadius="12" Background="#1A18C0FF" Margin="0,0,12,0">
@@ -60,36 +68,50 @@
                     </StackPanel>
                 </StackPanel>
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <WrapPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,12,0,0" VerticalAlignment="Center">
                     <Button Style="{StaticResource GhostButton}" Content="重新扫描"
                             Command="{Binding ScanCommand}" Margin="0,0,10,0" />
+                    <Button Style="{StaticResource GhostButton}" Content="取消扫描"
+                            Command="{Binding CancelScanCommand}" Margin="0,0,10,0"
+                            Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}" />
+                    <Button Style="{StaticResource GhostButton}" Content="取消搬家"
+                            Command="{Binding CancelMoveCommand}" Margin="0,0,10,0"
+                            Visibility="{Binding IsMoving, Converter={StaticResource BoolToVis}}" />
                     <Button Style="{StaticResource GlowButton}" Content="开始搬家"
                             Command="{Binding MoveCommand}" />
-                </StackPanel>
+                </WrapPanel>
             </Grid>
 
             <!-- ===== 选择统计 ===== -->
             <Border Style="{StaticResource TechCardAlt}" Padding="16,10" Margin="0,0,0,12">
                 <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
 
                     <TextBlock VerticalAlignment="Center">
                         <Run Text="已选择 " Foreground="{StaticResource TextSecondaryBrush}" />
                         <Run Text="{Binding SelectedCount, Mode=OneWay}" FontWeight="SemiBold"
                              Foreground="{StaticResource AccentBrush}" />
-                        <Run Text=" 款，可释放空间：" Foreground="{StaticResource TextSecondaryBrush}" />
+                        <Run Text=" 款，已统计逻辑大小：" Foreground="{StaticResource TextSecondaryBrush}" />
                         <Run Text="{Binding SelectedText, Mode=OneWay}" FontWeight="SemiBold"
                              Foreground="{StaticResource AccentBrush}" />
                     </TextBlock>
 
-                    <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12"
-                               Foreground="{StaticResource TextMutedBrush}" MaxWidth="460"
-                               TextTrimming="CharacterEllipsis" Text="{Binding StatusText}" />
+                    <TextBlock Grid.Row="1" Margin="0,7,0,0" VerticalAlignment="Center" FontSize="12"
+                               Foreground="{StaticResource TextMutedBrush}" MaxHeight="60"
+                               TextWrapping="Wrap" Text="{Binding StatusText}" ToolTip="{Binding StatusText}" />
                 </Grid>
             </Border>
+
+            <Expander Header="软件搬家执行详情" Margin="0,0,0,12"
+                      Visibility="{Binding HasExecutionDetails, Converter={StaticResource BoolToVis}}">
+                <TextBox Text="{Binding ExecutionDetails, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
+                         MaxHeight="220" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0"
+                         ToolTip="可选中并复制每款软件的执行结果、警告和恢复记录编号"
+                         AutomationProperties.Name="软件搬家执行详情" />
+            </Expander>
 
             <!-- ===== 软件列表 ===== -->
             <Border Style="{StaticResource TechCard}" Padding="12" Margin="0,0,0,12">
@@ -147,6 +169,7 @@
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <CheckBox Style="{StaticResource RowCheckBox}"
+                                                  IsEnabled="{Binding DataContext.CanEditSelection, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
                                                   IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                     </DataTemplate>
@@ -225,18 +248,26 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Grid VerticalAlignment="Center" Margin="0,0,12,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
                         <ui:SymbolIcon Symbol="FolderOpen24" FontSize="16" Margin="0,0,8,0"
                                        Foreground="{StaticResource TextMutedBrush}" />
-                        <TextBlock Text="搬家到：" VerticalAlignment="Center"
+                        <TextBlock Grid.Column="1" Text="搬家到：" VerticalAlignment="Center"
                                    Foreground="{StaticResource TextSecondaryBrush}" />
-                        <TextBlock Text="{Binding DestinationPath}" VerticalAlignment="Center"
+                        <TextBlock Grid.Column="2" Text="{Binding DestinationDisplayText}" VerticalAlignment="Center"
+                                   ToolTip="{Binding DestinationDisplayText}"
+                                   AutomationProperties.Name="搬家目标位置"
                                    FontWeight="SemiBold" MaxWidth="520" TextTrimming="CharacterEllipsis"
                                    Foreground="{StaticResource TextPrimaryBrush}" />
-                    </StackPanel>
+                    </Grid>
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
                         <Button Style="{StaticResource GhostButton}" Content="选择其他位置" Height="30"
+                                IsEnabled="{Binding CanEditSelection}"
                                 Padding="12,0" Margin="0,0,8,0" Click="ChooseDestination_Click" />
                         <Button Style="{StaticResource GhostButton}" Content="搬家记录" Height="30"
                                 Padding="12,0" Command="{Binding ToggleRecordsCommand}" />
@@ -278,7 +309,7 @@
             <!-- ===== 流程提示 ===== -->
             <TextBlock Margin="2,2,0,0" Opacity="0.7" TextWrapping="Wrap"
                        Foreground="{StaticResource TextMutedBrush}"
-                       Text="搬家流程：复制到目标盘 → SHA-256 校验 → 校验通过后删除源目录 → 在原位置创建目录联接（Junction）。联接后原路径仍可访问，快捷方式、注册表与文件关联无需修改；任一步失败会自动回滚，软件保持原状。搬家前请先退出该软件，文件被占用会导致失败。" />
+                       Text="搬家流程：复制到目标盘 → SHA-256 校验 → 校验通过后删除源目录 → 在原位置创建目录联接，由原路径指向目标。执行失败时会尝试回滚，出现冲突请查看恢复报告。搬家前请退出相关软件；完成后请验证启动和常用功能。" />
 
         </StackPanel>
     </ScrollViewer>

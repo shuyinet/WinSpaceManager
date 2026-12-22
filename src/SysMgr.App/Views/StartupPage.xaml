@@ -68,7 +68,7 @@
             <!-- ===== 提示 ===== -->
             <TextBlock Margin="2,14,0,0" FontSize="12" TextWrapping="Wrap"
                        Foreground="{StaticResource TextMutedBrush}"
-                       Text="提示：禁用不删除启动项，可随时恢复；删除仅支持注册表 Run 值与启动文件夹快捷方式；计划任务删除请使用系统工具。所有修改均有影子备份。" />
+                       Text="提示：禁用会保留启动项，可在此重新启用；删除仅支持注册表 Run 值与启动文件夹快捷方式，计划任务删除请使用系统工具。修改前记录恢复信息，恢复冲突时需要人工检查。" />
         </StackPanel>
     </ScrollViewer>
 </Page>

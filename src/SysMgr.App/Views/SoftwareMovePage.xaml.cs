@@ -19,6 +19,7 @@ public partial class SoftwareMovePage : System.Windows.Controls.Page
 
     private void ChooseDestination_Click(object sender, System.Windows.RoutedEventArgs e)
     {
+        if (ViewModel.IsBusy) return;
         var dialog = new Microsoft.Win32.OpenFolderDialog
         {
             Title = "选择软件搬家的目标文件夹",
@@ -26,7 +27,7 @@ public partial class SoftwareMovePage : System.Windows.Controls.Page
             Multiselect = false
         };
 
-        if (dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(dialog.FolderName))
+        if (dialog.ShowDialog() == true && !ViewModel.IsBusy && !string.IsNullOrWhiteSpace(dialog.FolderName))
         {
             ViewModel.DestinationPath = dialog.FolderName;
         }

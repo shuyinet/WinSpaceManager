@@ -27,6 +27,9 @@ public interface ICSlimService : IModuleService
         IProgress<ScanProgress>? progress,
         CancellationToken ct);
 
+    /// <summary>完整模式不设计量时限，仍支持取消；应用大小来自安装清单估算。</summary>
+    Task<CDriveAnalysis> AnalyzeCDriveAsync(bool fullScan, IProgress<ScanProgress>? progress, CancellationToken ct);
+
     /// <summary>
     /// 扫描 C 盘大文件（FR-CSLIM-02）。
     /// 排除系统关键目录（硬编码默认排除清单，设置中可见不可取消）；流式返回避免大集合 OOM。

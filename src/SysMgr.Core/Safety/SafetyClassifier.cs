@@ -18,7 +18,7 @@ public sealed class SafetyClassifier : ISafetyClassifier
         // 应用/系统缓存（对标同类清理工具的「应用程序 / 缓存文件」）
         "package cache", "solutionpackages", "officefilecache", "inetcache",
         "deliveryoptimization", "fntcache", "fontcache", ".nuget",
-        "addons", "wns", "qqguild", "minibrowser", "qqgametempest", "logs"
+        "logs"
     ];
 
     public SafetyClassifier(IEnumerable<string> criticalPathPrefixes)
@@ -46,6 +46,16 @@ public sealed class SafetyClassifier : ISafetyClassifier
             }
         }
 
+        if (item is FileItem)
+        {
+            var segments = path.Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries);
+            if (segments.Any(segment => segment.Equals("OfficeFileCache", StringComparison.OrdinalIgnoreCase)
+                || segment.Equals("Package Cache", StringComparison.OrdinalIgnoreCase)
+                || segment.Equals("backup", StringComparison.OrdinalIgnoreCase)
+                || segment.Equals("backups", StringComparison.OrdinalIgnoreCase)))
+                return new SafetyVerdict(SafetyLevel.Medium,
+                    "可能包含未同步文档、恢复备份或修复卸载所需文件，请先检查内容与应用状态", [path]);
+        }
         // ② 明确可重建形态
         if (item is FileItem)
         {

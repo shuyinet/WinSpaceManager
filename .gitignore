@@ -35,3 +35,6 @@ artifacts/
 *.pfx
 *.p12
 
+
+# Test diagnostics
+TestResults/

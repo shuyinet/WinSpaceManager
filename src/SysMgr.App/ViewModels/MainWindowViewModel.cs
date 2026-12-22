@@ -7,6 +7,8 @@ namespace SysMgr.App.ViewModels;
 public sealed class MainWindowViewModel : ViewModelBase
 {
     private readonly UpdateService _updater = new();
+    private readonly bool _portable;
+    private readonly Func<Task> _checkUpdate;
     private bool _isDisconnected;
     private bool _isToggling;
     private bool _updateCheckStarted;
@@ -15,9 +17,13 @@ public sealed class MainWindowViewModel : ViewModelBase
     private string _updateText = string.Empty;
     private double _updateProgress;
 
-    public MainWindowViewModel(SysMgrServices services)
+    public MainWindowViewModel(SysMgrServices services) : this(services, CompositionRoot.Paths.Portable) { }
+
+    internal MainWindowViewModel(SysMgrServices services, bool portable, Func<Task>? checkUpdate = null)
     {
         Services = services;
+        _portable = portable;
+        _checkUpdate = checkUpdate ?? (() => _updater.CheckAndDownloadAsync());
         _updater.StatusChanged += OnUpdateStatusChanged;
     }
 
@@ -72,7 +78,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     /// <summary>点击更新：安装包已就绪时运行并按装后重启。</summary>
     public void UpdateNow()
     {
-        if (_updater.IsReady)
+        if (!_portable && _updater.IsReady)
         {
             _updater.InstallAndRestart();
         }
@@ -114,12 +120,12 @@ public sealed class MainWindowViewModel : ViewModelBase
 
     private async Task CheckUpdatesAsync()
     {
-        if (IsDisconnected)
+        if (IsDisconnected || _portable)
         {
             return;
         }
 
-        await _updater.CheckAndDownloadAsync();
+        await _checkUpdate();
     }
 
     private void OnUpdateStatusChanged(UpdateStatus status)

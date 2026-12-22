@@ -21,7 +21,7 @@ public enum JunkKind
     AppCache,              // 第三方应用缓存（QQ/腾讯系等，可重新下载）
     AppLogs,               // 系统与应用日志（Windows\Logs 等）
     OfficeCache,           // Office 文档缓存（OfficeFileCache）
-    WpsBackup,             // WPS 老版本备份与日志
+    WpsBackup,             // WPS 文档备份（保留）与需确认的缓存/日志
     NuGetCache,            // NuGet 包缓存（%USERPROFILE%\.nuget\packages）
     WindowsUpdateCache,    // Windows 更新下载缓存（SoftwareDistribution\Download）
     DeliveryOptimization,  // 传递优化缓存
@@ -35,5 +35,6 @@ public enum JunkKind
     BrowserHistory,       // 历史记录（默认不勾）
     BrowserDownloads,     // 下载记录（默认不勾，仅清记录不删已下载文件）
     BrowserFormData,      // 表单自动填充数据（默认不勾）
-    BrowserPasswords      // 已保存密码（默认不勾，FR 明确要求）
+    BrowserPasswords,     // 已保存密码（默认不勾，FR 明确要求）
+    BrowserOfflineData    // 离线网页数据（可能支持离线使用，默认不勾）
 }

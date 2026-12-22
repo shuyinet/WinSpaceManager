@@ -1,0 +1,11 @@
+{
+  "measuredAt": "2026-12-21T21:26:31.9113762+08:00",
+  "normalOwnerId": 14992,
+  "terminatedOwnerId": 17244,
+  "separateDirectoryContendersRejected": true,
+  "rejectedContenderDidNotCreateDataDirectory": true,
+  "reacquiredAfterGracefulRelease": true,
+  "reacquiredAfterForcedExitWithObserverHandle": true,
+  "reacquiredAfterRecoveryLeaseDisposed": true,
+  "note": "Independent isolated console processes use the production session and data-directory lease types. No desktop application was launched. Does not prove actual startup integration, window activation, different users/sessions, device removal or power-loss behavior."
+}

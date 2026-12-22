@@ -7,4 +7,5 @@ namespace SysMgr.Modules.Cleanup;
 /// </summary>
 public sealed record JunkScope(
     IReadOnlyList<JunkKind>? SystemKinds,           // null = 全部系统/应用垃圾类型
-    IReadOnlyList<JunkBrowserTarget>? BrowserTargets); // null = 五浏览器 × 用户默认数据类型
+    IReadOnlyList<JunkBrowserTarget>? BrowserTargets,
+    bool IncludeAlternateStreams = false); // 深入计量；普通扫描复用目录枚举元数据

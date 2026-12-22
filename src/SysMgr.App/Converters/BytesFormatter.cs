@@ -13,17 +13,10 @@ public sealed class BytesFormatter : IValueConverter
 
     /// <summary>供 C# 代码直接调用；未知（null）返回 null，便于 XAML 用 TargetNullValue 兜底。</summary>
     public static string? Format(object? value)
+        => value is long bytes ? Format(bytes) : value?.ToString();
+
+    public static string Format(long bytes)
     {
-        if (value is null)
-        {
-            return null;
-        }
-
-        if (value is not long bytes)
-        {
-            return value.ToString();
-        }
-
         if (bytes <= 0)
         {
             return "0 B";

@@ -22,7 +22,8 @@ public interface ICleanupService : IModuleService
 {
     /// <summary>
     /// 按范围扫描垃圾（FR-CLEAN-01/02）。
-    /// 系统垃圾路径来自 rules\cleanup_targets.json；浏览器按数据目录是否存在判定已安装，
+    /// 系统目标由 CleanupService 的受限路径解析器产生，浏览器与开发工具位置可从保存设置覆盖；
+    /// rules\cleanup_targets.json 仅作参考，不驱动扫描。浏览器按数据目录是否存在发现配置，
     /// 逐项计算预计释放空间（占用文件跳过）并经 ISafetyClassifier 打级。流式返回。
     /// </summary>
     IAsyncEnumerable<JunkItem> ScanJunkAsync(
@@ -46,4 +47,8 @@ public interface ICleanupService : IModuleService
     /// 供 UI 在清理完成后把「已释放」更新为「剩余」展示。
     /// </summary>
     Task<long> GetRemainingSizeAsync(JunkItem item, CancellationToken ct);
+
+    /// <summary>按本次批量执行的排除范围和子目标划分复核，避免重复计量或把保留文件当作残留。</summary>
+    Task<long> GetRemainingSizeAsync(JunkItem item, IReadOnlyList<JunkItem> batch, CancellationToken ct)
+        => GetRemainingSizeAsync(CleanupBatchScope.ForVerification(item, batch), ct);
 }

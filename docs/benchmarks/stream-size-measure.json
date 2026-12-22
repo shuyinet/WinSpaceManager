@@ -1,0 +1,49 @@
+{
+  "measuredAt": "2026-12-21T21:52:45.4363172+08:00",
+  "files": 2000,
+  "filesWithNamedStream": 200,
+  "results": [
+    {
+      "round": 0,
+      "streams": false,
+      "bytes": 256000,
+      "milliseconds": 38.0786,
+      "allocatedBytes": 192088
+    },
+    {
+      "round": 0,
+      "streams": true,
+      "bytes": 358400,
+      "milliseconds": 58.592,
+      "allocatedBytes": 91480
+    },
+    {
+      "round": 1,
+      "streams": false,
+      "bytes": 256000,
+      "milliseconds": 37.6265,
+      "allocatedBytes": 192088
+    },
+    {
+      "round": 1,
+      "streams": true,
+      "bytes": 358400,
+      "milliseconds": 55.4177,
+      "allocatedBytes": 91288
+    },
+    {
+      "round": 2,
+      "streams": false,
+      "bytes": 256000,
+      "milliseconds": 40.9357,
+      "allocatedBytes": 192088
+    },
+    {
+      "round": 2,
+      "streams": true,
+      "bytes": 358400,
+      "milliseconds": 57.396,
+      "allocatedBytes": 91288
+    }
+  ]
+}

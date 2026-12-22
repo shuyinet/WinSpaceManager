@@ -2,6 +2,7 @@
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:behaviors="clr-namespace:SysMgr.App.Behaviors"
       Title="大文件搬家" Loaded="Page_Loaded">
     <Page.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
@@ -27,11 +28,14 @@
                         <TextBlock Style="{StaticResource PageTitle}"
                                    Text="{Binding TotalText, StringFormat=发现可搬家文件共 {0}}" />
                         <TextBlock Style="{StaticResource PageSubtitle}"
-                                   Text="将大文件搬家至其他盘，减少系统盘占用，提升电脑运行速度" />
+                                   Text="将大文件搬到其他盘，校验内容后移除源文件" />
                     </StackPanel>
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource GhostButton}" Content="取消当前操作"
+                            Command="{Binding CancelCommand}" Margin="0,0,10,0"
+                            Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
                     <Button Style="{StaticResource GhostButton}" Content="重新扫描"
                             Command="{Binding ScanCommand}" Margin="0,0,10,0" />
                     <Button Style="{StaticResource GlowButton}" Content="立即搬家"
@@ -51,16 +55,32 @@
                         <Run Text="已选择 " Foreground="{StaticResource TextSecondaryBrush}" />
                         <Run Text="{Binding SelectedCount, Mode=OneWay}" FontWeight="SemiBold"
                              Foreground="{StaticResource AccentBrush}" />
-                        <Run Text=" 项，可释放空间：" Foreground="{StaticResource TextSecondaryBrush}" />
+                        <Run Text=" 项，源文件大小：" Foreground="{StaticResource TextSecondaryBrush}" />
                         <Run Text="{Binding SelectedText, Mode=OneWay}" FontWeight="SemiBold"
                              Foreground="{StaticResource AccentBrush}" />
                     </TextBlock>
 
-                    <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12"
+                    <TextBox Grid.Column="1" VerticalAlignment="Center" FontSize="12" IsReadOnly="True"
                                Foreground="{StaticResource TextMutedBrush}" MaxWidth="460"
-                               TextTrimming="CharacterEllipsis" Text="{Binding StatusText}" />
+                               BorderThickness="0" Background="Transparent" Padding="0" TextWrapping="Wrap" MaxHeight="100"
+                               VerticalScrollBarVisibility="Auto" Text="{Binding StatusText, Mode=OneWay}" ToolTip="可选中并复制操作结果和恢复记录编号" />
                 </Grid>
             </Border>
+
+            <Expander Header="扫描覆盖详情" Margin="0,0,0,12"
+                      Visibility="{Binding HasScanCoverageDetails, Converter={StaticResource BoolToVis}}">
+                <TextBox Text="{Binding ScanCoverageDetails, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
+                         MaxHeight="180" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0"
+                         ToolTip="可复制无法读取的路径样本；未读取的位置不代表没有大文件" />
+            </Expander>
+
+            <Expander Header="搬家执行详情" Margin="0,0,0,12"
+                      Visibility="{Binding HasExecutionDetails, Converter={StaticResource BoolToVis}}">
+                <TextBox Text="{Binding ExecutionDetails, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
+                         MaxHeight="180" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0"
+                         ToolTip="可选中并复制完整提示和路径"
+                         AutomationProperties.AutomationId="migration-execution-details" />
+            </Expander>
 
             <!-- 分类列表 -->
             <Border Style="{StaticResource TechCard}" Padding="8" Margin="0,0,0,12">
@@ -90,7 +110,8 @@
                                         </Button>
 
                                         <CheckBox Grid.Column="1" Margin="4,0,10,0" VerticalAlignment="Center"
-                                                  IsChecked="{Binding IsAllSelected, Mode=TwoWay}"
+                                                  IsChecked="{Binding SelectionState, Mode=TwoWay}" IsThreeState="False"
+                                                  IsEnabled="{Binding DataContext.CanEditSelection, RelativeSource={RelativeSource AncestorType={x:Type Page}}}"
                                                   ToolTip="全选 / 取消全选本组" />
 
                                         <TextBlock Grid.Column="2" Text="{Binding Title}" FontSize="14"
@@ -107,12 +128,50 @@
                                     </Grid>
 
                                     <!-- 组内文件 -->
-                                    <ItemsControl ItemsSource="{Binding Items}" Margin="24,2,6,4"
-                                                  Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVis}}">
-                                        <ItemsControl.ItemTemplate>
+                                    <ListBox ItemsSource="{Binding Items}" Margin="24,2,6,4" MaxHeight="320"
+                                             behaviors:ScrollBoundaryBehavior.TransferWheelAtBoundary="True"
+                                             BorderThickness="0" Background="Transparent" Padding="0"
+                                             ScrollViewer.CanContentScroll="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                             ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                             VirtualizingPanel.ScrollUnit="Pixel"
+                                             Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVis}}">
+                                        <ListBox.ItemsPanel>
+                                            <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                                        </ListBox.ItemsPanel>
+                                        <ListBox.ItemContainerStyle>
+                                            <Style TargetType="ListBoxItem">
+                                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                                <Setter Property="Padding" Value="0" />
+                                                <Setter Property="Margin" Value="0" />
+                                                <Setter Property="Focusable" Value="True" />
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="ListBoxItem">
+                                                            <Border x:Name="FocusOutline" BorderBrush="Transparent" BorderThickness="1" CornerRadius="8">
+                                                                <ContentPresenter HorizontalAlignment="Stretch" />
+                                                            </Border>
+                                                            <ControlTemplate.Triggers>
+                                                                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                                                    <Setter TargetName="FocusOutline" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                                                </Trigger>
+                                                            </ControlTemplate.Triggers>
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Style>
+                                        </ListBox.ItemContainerStyle>
+                                        <ListBox.ItemTemplate>
                                             <DataTemplate>
                                                 <Border Background="#06FFFFFF" CornerRadius="8"
-                                                        Padding="10,6" Margin="0,2">
+                                                        Padding="10,6" Margin="0,2" ToolTip="{Binding Path}"
+                                                        Tag="{Binding DataContext.CopyPathCommand, RelativeSource={RelativeSource AncestorType={x:Type Page}}}">
+                                                    <Border.ContextMenu>
+                                                        <ContextMenu DataContext="{Binding PlacementTarget, RelativeSource={RelativeSource Self}}">
+                                                            <MenuItem Header="复制完整路径" Command="{Binding Tag}"
+                                                                      CommandParameter="{Binding DataContext.Path}" />
+                                                        </ContextMenu>
+                                                    </Border.ContextMenu>
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="Auto" />
@@ -122,6 +181,8 @@
                                                         </Grid.ColumnDefinitions>
 
                                                         <CheckBox VerticalAlignment="Center"
+                                                                  AutomationProperties.Name="{Binding Name, StringFormat=选择文件：{0}}"
+                                                                  IsEnabled="{Binding DataContext.CanEditSelection, RelativeSource={RelativeSource AncestorType={x:Type Page}}}"
                                                                   IsChecked="{Binding IsSelected, Mode=TwoWay}" />
 
                                                         <StackPanel Grid.Column="1" Margin="10,0,12,0"
@@ -140,6 +201,7 @@
                                                                    Foreground="{StaticResource AccentBrush}" />
 
                                                         <Button Grid.Column="3" Content="搬家" Height="26"
+                                                                AutomationProperties.Name="{Binding Name, StringFormat=搬家文件：{0}}"
                                                                 MinWidth="62" Padding="10,0"
                                                                 Style="{StaticResource GhostButton}"
                                                                 Command="{Binding DataContext.MigrateSingleCommand, RelativeSource={RelativeSource AncestorType={x:Type Page}}}"
@@ -147,8 +209,8 @@
                                                     </Grid>
                                                 </Border>
                                             </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
 
                                 </StackPanel>
                             </DataTemplate>
@@ -165,18 +227,26 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Grid VerticalAlignment="Center" Margin="0,0,12,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
                         <ui:SymbolIcon Symbol="FolderOpen24" FontSize="16" Margin="0,0,8,0"
                                        Foreground="{StaticResource TextMutedBrush}" />
-                        <TextBlock Text="搬家到：" VerticalAlignment="Center"
+                        <TextBlock Grid.Column="1" Text="搬家到：" VerticalAlignment="Center"
                                    Foreground="{StaticResource TextSecondaryBrush}" />
-                        <TextBlock Text="{Binding DestinationPath}" VerticalAlignment="Center"
+                        <TextBlock Grid.Column="2" Text="{Binding DestinationDisplayText}" VerticalAlignment="Center"
+                                   ToolTip="{Binding DestinationDisplayText}"
+                                   AutomationProperties.Name="搬家目标位置"
                                    FontWeight="SemiBold" MaxWidth="520" TextTrimming="CharacterEllipsis"
                                    Foreground="{StaticResource TextPrimaryBrush}" />
-                    </StackPanel>
+                    </Grid>
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
                         <Button Style="{StaticResource GhostButton}" Content="选择其他位置" Height="30"
+                                IsEnabled="{Binding CanEditSelection}"
                                 Padding="12,0" Margin="0,0,8,0" Click="ChooseDestination_Click" />
                         <Button Style="{StaticResource GhostButton}" Content="搬家记录" Height="30"
                                 Padding="12,0" Command="{Binding ToggleRecordsCommand}" />
@@ -218,7 +288,7 @@
             <!-- 流程提示 -->
             <TextBlock Margin="2,2,0,0" Opacity="0.7" TextWrapping="Wrap"
                        Foreground="{StaticResource TextMutedBrush}"
-                       Text="搬家流程：复制到目标盘 → SHA-256 校验 → 校验通过后删除源文件；任一环节失败会自动回滚，源文件不会被删除。搬家前会展示全部文件清单供确认。AppData 下程序目录内的文件搬走后，对应软件可能无法运行，请按需勾选。" />
+                       Text="搬家流程：复制到目标盘 → SHA-256 校验 → 校验通过后删除源文件。执行失败时会尝试回滚，出现冲突请查看恢复报告。搬家前会展示文件清单供确认。AppData 下程序目录内的文件搬走后，对应软件可能无法运行，请按需勾选。" />
 
         </StackPanel>
     </ScrollViewer>

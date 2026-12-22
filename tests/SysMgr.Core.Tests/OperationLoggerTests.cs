@@ -7,6 +7,20 @@ namespace SysMgr.Core.Tests;
 public sealed class OperationLoggerTests
 {
     [Fact]
+    public void BrokenObserverDoesNotInterruptPersistenceOrOtherObservers()
+    {
+        using var ws = new TempWorkspace();
+        var path = Path.Combine(ws.Root, "history.jsonl");
+        var logger = new OperationLogger(path);
+        using var broken = logger.LiveStream.Subscribe(new ActionObserver<OperationLogEntry>(_ => throw new InvalidOperationException("UI failed")));
+        var received = 0;
+        using var healthy = logger.LiveStream.Subscribe(new ActionObserver<OperationLogEntry>(_ => received++));
+        logger.LogOperation(SampleEntry());
+        logger.LogOperation(SampleEntry());
+        Assert.Equal(2, received);
+        Assert.Equal(2, File.ReadAllLines(path).Length);
+    }
+    [Fact]
     public void LogOperation_写入JSONL并推送直播()
     {
         using var ws = new TempWorkspace();

@@ -14,6 +14,10 @@ public interface IConfigStore
     /// <summary>写入配置节（原子写入，合并到 config.json）。</summary>
     Task UpdateAsync<T>(string sectionKey, T value, CancellationToken ct);
 
+    /// <summary>一次提交多个配置节；实现不支持时必须拒绝，不能退化为部分保存。</summary>
+    Task UpdateSectionsAsync(IReadOnlyDictionary<string, object?> values, CancellationToken ct)
+        => throw new NotSupportedException("当前配置存储不支持整批保存设置");
+
     /// <summary>重置配置节为默认值。</summary>
     Task ResetAsync(string sectionKey, CancellationToken ct);
 }

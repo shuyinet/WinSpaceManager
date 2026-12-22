@@ -16,7 +16,10 @@ public sealed class RelayCommand : System.Windows.Input.ICommand
 
     public bool CanExecute(object? parameter) => _canExecute?.Invoke(parameter) ?? true;
 
-    public void Execute(object? parameter) => _execute(parameter);
+    public void Execute(object? parameter)
+    {
+        if (CanExecute(parameter)) _execute(parameter);
+    }
 
     public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
 }
@@ -50,6 +53,7 @@ public sealed class AsyncRelayCommand : System.Windows.Input.ICommand
 
     public async void Execute(object? parameter)
     {
+        if (!CanExecute(parameter)) return;
         IsRunning = true;
         try
         {

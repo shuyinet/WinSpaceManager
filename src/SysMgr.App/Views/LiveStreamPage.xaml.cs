@@ -1,4 +1,4 @@
-﻿using SysMgr.App.ViewModels;
+using SysMgr.App.ViewModels;
 
 namespace SysMgr.App.Views;
 
@@ -10,6 +10,7 @@ public partial class LiveStreamPage : System.Windows.Controls.Page
         InitializeComponent();
         ViewModel = new LiveStreamViewModel(services);
         DataContext = ViewModel;
+        Loaded += (_, _) => ViewModel.Attach();
         Unloaded += (_, _) => ViewModel.Dispose();
     }
 

@@ -72,13 +72,18 @@ public sealed class StubOpQueue : IDestructiveOpQueue
 /// <summary>记录广播、预演结果可配的假 TRUST 入口。</summary>
 public sealed class StubTrust : ITrustBroadcaster
 {
+    public List<OperationPlan> PreviewPlans { get; } = new();
     public List<OperationLogEntry> Broadcasts { get; } = new();
     public bool Confirmed { get; set; } = true;
+    public Func<OperationPlan, CancellationToken, Task<PreviewResult>>? PreviewHandler { get; set; }
 
     public void Broadcast(OperationLogEntry entry) => Broadcasts.Add(entry);
 
     public Task<PreviewResult> PreviewAsync(OperationPlan plan, CancellationToken ct)
-        => Task.FromResult(new PreviewResult(Confirmed, Array.Empty<string>(), null));
+    {
+        PreviewPlans.Add(plan);
+        return PreviewHandler?.Invoke(plan, ct) ?? Task.FromResult(new PreviewResult(Confirmed, Array.Empty<string>(), null));
+    }
 
     public Task<bool> SelfTestDisconnectAsync(CancellationToken ct) => Task.FromResult(true);
 }

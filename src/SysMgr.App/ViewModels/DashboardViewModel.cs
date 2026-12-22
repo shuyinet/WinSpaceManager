@@ -12,6 +12,7 @@ public sealed class DashboardViewModel : ViewModelBase
 {
     private readonly SysMgrServices _services;
     private bool _isScanning;
+    private CancellationTokenSource? _scanCts;
     private int _healthScore;
     private string _statusLine = "尚未体检 · 点击「一键体检」全面扫描系统状态";
     private string _rating = "未体检";
@@ -26,6 +27,7 @@ public sealed class DashboardViewModel : ViewModelBase
     public DashboardViewModel(SysMgrServices services)
     {
         _services = services;
+        CancelScanCommand = new RelayCommand(_ => _scanCts?.Cancel(), _ => IsScanning);
         QuickScanCommand = new AsyncRelayCommand(_ => ScanAsync(), _ => !IsScanning);
         NavigateCommand = new RelayCommand(p => Navigate((QuickEntry)p!));
     }
@@ -43,7 +45,7 @@ public sealed class DashboardViewModel : ViewModelBase
         new("文件粉碎", "多遍覆写彻底删除", Wpf.Ui.Controls.SymbolRegular.DocumentDismiss24, typeof(Views.ShredPage))
     };
 
-    public bool IsScanning { get => _isScanning; private set { if (Set(ref _isScanning, value)) { QuickScanCommand.RaiseCanExecuteChanged(); OnPropertyChanged(nameof(CenterDisplay)); } } }
+    public bool IsScanning { get => _isScanning; private set { if (Set(ref _isScanning, value)) { QuickScanCommand.RaiseCanExecuteChanged(); CancelScanCommand.RaiseCanExecuteChanged(); OnPropertyChanged(nameof(CenterDisplay)); } } }
 
     public int HealthScore { get => _healthScore; private set { if (Set(ref _healthScore, value)) { OnPropertyChanged(nameof(ScoreBrush)); OnPropertyChanged(nameof(ScoreGlow)); OnPropertyChanged(nameof(CenterDisplay)); } } }
 
@@ -70,6 +72,7 @@ public sealed class DashboardViewModel : ViewModelBase
         }
     }
 
+    public RelayCommand CancelScanCommand { get; }
     public AsyncRelayCommand QuickScanCommand { get; }
     public RelayCommand NavigateCommand { get; }
 
@@ -97,25 +100,31 @@ public sealed class DashboardViewModel : ViewModelBase
 
     private async Task ScanAsync()
     {
+        using var cts = new CancellationTokenSource();
+        _scanCts = cts;
         IsScanning = true;
         Rating = "正在体检";
         ScanPercent = 0;
 
+        ScanPhase = "正在并行分析磁盘、缓存与已安装软件…";
+        var analysisProgress = new Progress<ScanProgress>(_ => { if (ReferenceEquals(_scanCts, cts) && !cts.IsCancellationRequested) ScanPercent = Math.Max(ScanPercent, 30); });
+        var junkProgress = new Progress<ScanProgress>(_ => { if (ReferenceEquals(_scanCts, cts) && !cts.IsCancellationRequested) ScanPercent = Math.Max(ScanPercent, 55); });
+        var softwareProgress = new Progress<ScanProgress>(_ => { if (ReferenceEquals(_scanCts, cts) && !cts.IsCancellationRequested) ScanPercent = Math.Max(ScanPercent, 80); });
         var analysisTask = Task.Run(async () =>
         {
-            ScanPhase = "正在分析 C 盘空间分布…";
-            var p = new Progress<ScanProgress>(_ => ScanPercent = Math.Max(ScanPercent, 30));
-            return await _services.CSlim.AnalyzeCDriveAsync(p, CancellationToken.None);
+
+
+            return await _services.CSlim.AnalyzeCDriveAsync(analysisProgress, cts.Token);
         });
 
         var junkTask = Task.Run(async () =>
         {
-            ScanPhase = "正在扫描系统垃圾与浏览痕迹…";
-            var p = new Progress<ScanProgress>(_ => ScanPercent = Math.Max(ScanPercent, 55));
+
+
             var count = 0;
             var bytes = 0L;
             await foreach (var item in _services.Cleanup.ScanJunkAsync(
-                new JunkScope(null, null), p, CancellationToken.None))
+                new JunkScope(null, null), junkProgress, cts.Token))
             {
                 count++;
                 bytes += item.EstimatedSizeBytes;
@@ -125,10 +134,10 @@ public sealed class DashboardViewModel : ViewModelBase
 
         var softwareTask = Task.Run(async () =>
         {
-            ScanPhase = "正在枚举已安装软件…";
-            var p = new Progress<ScanProgress>(_ => ScanPercent = Math.Max(ScanPercent, 80));
+
+
             var count = 0;
-            await foreach (var _ in _services.Uninstall.ScanInstalledAsync(p, CancellationToken.None))
+            await foreach (var _ in _services.Uninstall.ScanInstalledAsync(softwareProgress, cts.Token, measureMissingSizes: false))
             {
                 count++;
             }
@@ -169,12 +178,19 @@ public sealed class DashboardViewModel : ViewModelBase
             ScanPercent = 100;
             HasResult = true;
         }
+        catch (OperationCanceledException)
+        {
+            StatusLine = "体检已取消，保留上次完成的结果";
+            Rating = HasResult ? "上次结果" : "未体检";
+        }
         catch (Exception ex)
         {
+            Rating = "体检未完成";
             StatusLine = $"体检失败：{ex.Message}";
         }
         finally
         {
+            _scanCts = null;
             IsScanning = false;
             ScanPhase = string.Empty;
         }

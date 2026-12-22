@@ -16,4 +16,6 @@ public sealed record OperationAction(
     string? NewValue,       // SetRegistry 的新值
     string? ServiceName,    // StopService/DisableService 的服务名
     string? TaskPath,       // DeleteScheduledTask 的任务路径
-    int? ShredPasses = null); // Shred 覆写遍数（FR-SHRED-02：1=快速零写，3/7=安全覆写）；null 按 1 处理
+    int? ShredPasses = null, IReadOnlyList<string>? ExcludedPaths = null, IReadOnlyList<string>? RequiredStoppedServices = null, string? StagingPath = null,
+    bool? DirectoryExistedAtPlanning = null, // null 保留旧计划语义；新迁移计划显式记录目录是否已经存在
+    IReadOnlyList<string>? RequiredStoppedProcessImages = null, bool RequireFileTarget = false, string? ExpectedFileIdentity = null);

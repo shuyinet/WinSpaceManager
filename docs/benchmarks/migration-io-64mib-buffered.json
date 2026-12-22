@@ -1,0 +1,120 @@
+{
+  "measuredAt": "2026-12-21T18:59:51.6476604+08:00",
+  "sampleMiB": 64,
+  "alternateStreamBytes": 1048576,
+  "volume": "E:\\",
+  "note": "Same-volume isolated NTFS files. OS cache is not cleared; copy precedes move. Stage intervals come from progress boundaries. Copy vs move compares complete modes, not a before/after version benchmark. No GUI, physical I/O counters, peak memory or competitor measurement.",
+  "runs": [
+    {
+      "iteration": 0,
+      "mode": "verified-copy-only",
+      "planningHashMilliseconds": 628.732,
+      "snapshotMilliseconds": null,
+      "executionMilliseconds": 692.8259,
+      "phasesMilliseconds": {
+        "copy": 139.9144,
+        "target-verification": 515.4879,
+        "alternate-stream-verification": 30.0676,
+        "metadata": 5.4334,
+        "publication": 2.0848
+      },
+      "managedAllocatedBytes": 431816,
+      "restoreMilliseconds": null,
+      "contentAndStreamsVerified": true
+    },
+    {
+      "iteration": 0,
+      "mode": "move-with-final-rechecks",
+      "planningHashMilliseconds": 628.732,
+      "snapshotMilliseconds": 176.6959,
+      "executionMilliseconds": 1545.9548,
+      "phasesMilliseconds": {
+        "copy": 57.8492,
+        "target-verification": 491.4528,
+        "alternate-stream-verification": 30.9277,
+        "metadata": 1.8596,
+        "publication": 0.8516,
+        "final-source-verification": 476.1249,
+        "final-target-verification": 478.7623,
+        "source-removal": 8.1864
+      },
+      "managedAllocatedBytes": 968720,
+      "restoreMilliseconds": 628.2178,
+      "contentAndStreamsVerified": true
+    },
+    {
+      "iteration": 1,
+      "mode": "verified-copy-only",
+      "planningHashMilliseconds": 526.5394,
+      "snapshotMilliseconds": null,
+      "executionMilliseconds": 556.996,
+      "phasesMilliseconds": {
+        "copy": 62.305,
+        "target-verification": 475.7864,
+        "alternate-stream-verification": 16.5711,
+        "metadata": 1.784,
+        "publication": 0.5803
+      },
+      "managedAllocatedBytes": 410976,
+      "restoreMilliseconds": null,
+      "contentAndStreamsVerified": true
+    },
+    {
+      "iteration": 1,
+      "mode": "move-with-final-rechecks",
+      "planningHashMilliseconds": 526.5394,
+      "snapshotMilliseconds": 14.2191,
+      "executionMilliseconds": 1575.9724,
+      "phasesMilliseconds": {
+        "copy": 65.5976,
+        "target-verification": 480.305,
+        "alternate-stream-verification": 40.2732,
+        "metadata": 1.8271,
+        "publication": 0.8728,
+        "final-source-verification": 482.2181,
+        "final-target-verification": 491.9719,
+        "source-removal": 12.9699
+      },
+      "managedAllocatedBytes": 943024,
+      "restoreMilliseconds": 545.1004,
+      "contentAndStreamsVerified": true
+    },
+    {
+      "iteration": 2,
+      "mode": "verified-copy-only",
+      "planningHashMilliseconds": 503.3682,
+      "snapshotMilliseconds": null,
+      "executionMilliseconds": 575.862,
+      "phasesMilliseconds": {
+        "copy": 69.2069,
+        "target-verification": 488.958,
+        "alternate-stream-verification": 15.8023,
+        "metadata": 0.6779,
+        "publication": 1.2629
+      },
+      "managedAllocatedBytes": 408776,
+      "restoreMilliseconds": null,
+      "contentAndStreamsVerified": true
+    },
+    {
+      "iteration": 2,
+      "mode": "move-with-final-rechecks",
+      "planningHashMilliseconds": 503.3682,
+      "snapshotMilliseconds": 14.6441,
+      "executionMilliseconds": 1600.0435,
+      "phasesMilliseconds": {
+        "copy": 74.5224,
+        "target-verification": 494.2003,
+        "alternate-stream-verification": 39.438,
+        "metadata": 1.3787,
+        "publication": 0.4911,
+        "final-source-verification": 481.8152,
+        "final-target-verification": 495.0308,
+        "source-removal": 13.2173
+      },
+      "managedAllocatedBytes": 951928,
+      "restoreMilliseconds": 567.658,
+      "contentAndStreamsVerified": true
+    }
+  ]
+}

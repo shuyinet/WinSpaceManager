@@ -1,0 +1,11 @@
+{
+  "measuredAt": "2026-12-21T16:50:23.9943617+08:00",
+  "ownerProcessId": 5708,
+  "contenderProcessId": 6836,
+  "sourceBytes": 1048576,
+  "contenderRejectedWhileOwnerHeldSnapshot": true,
+  "ownerCompleted": true,
+  "lockReleased": true,
+  "sourceRestoredExactly": true,
+  "note": "Two independent processes with controlled overlap; isolated temporary files only. Not a power-loss or hostile path-replacement test."
+}

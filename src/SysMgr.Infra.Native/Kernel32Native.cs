@@ -10,6 +10,33 @@ namespace SysMgr.Infra.Native;
 /// </summary>
 public static class Kernel32Native
 {
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate uint CopyProgress(long totalSize, long transferred, long streamSize,
+        long streamTransferred, uint streamNumber, uint reason, IntPtr source, IntPtr target, IntPtr data);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CopyFileExW(string source, string target, CopyProgress progress,
+        IntPtr data, IntPtr cancel, uint flags);
+
+    public static void CopyFilePreservingStreams(string source, string target, CancellationToken ct, Action<long, long>? report = null)
+    {
+        ct.ThrowIfCancellationRequested();
+        Exception? progressError = null;
+        CopyProgress progress = (total, copied, _, _, _, _, _, _, _) =>
+        {
+            if (ct.IsCancellationRequested) return 1u;
+            try { report?.Invoke(copied, total); return 0u; }
+            catch (Exception ex) { progressError = ex; return 1u; }
+        };
+        if (CopyFileExW(source, target, progress, IntPtr.Zero, IntPtr.Zero, 1)) return;
+        var error = Marshal.GetLastWin32Error();
+        if (progressError is not null) throw new IOException("复制进度回调失败", progressError);
+        ct.ThrowIfCancellationRequested();
+        var cause = new System.ComponentModel.Win32Exception(error);
+        if (error == 5) throw new UnauthorizedAccessException(cause.Message, cause);
+        throw new IOException($"文件复制失败：{cause.Message}", cause);
+    }
     private const uint GenericRead = 0x80000000;
     private const uint GenericWrite = 0x40000000;
     private const uint FileShareRead = 0x00000001;

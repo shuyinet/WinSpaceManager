@@ -23,5 +23,10 @@ public enum ActionKind
     CopyFile,                 // FR-MIGRATE-01 仅复制副本并校验，保留源文件
     SetStartupEnabled,        // FR-STARTUP-01 写 StartupApproved REG_BINARY 启用/禁用启动项
     SetScheduledTaskEnabled,  // FR-STARTUP-01 启用/禁用计划任务（保留定义，不删除）
-    Purge                     // FR-CLEAN-01/02 清理可重建垃圾：直接删除，不生成文件快照（不可回滚）
+    SetDirectoryMetadata = 19,
+    RemoveEmptyDirectoryTree = 18, // 搬家后仅移除空目录，保留新写入文件
+    CreateDirectory = 17,          // 迁移保留空目录，失败时仅删除本次创建的空目录
+    Purge = 16,               // FR-CLEAN-01/02 清理可重建垃圾：直接删除，不生成文件快照（不可回滚）
+    CopyDirectoryStreams = 20, // 复制目录自身命名流
+    RemoveVerifiedDirectoryStreams = 21 // 校验副本后移除源流，迁移服务尚未生成
 }

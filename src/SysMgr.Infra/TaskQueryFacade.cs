@@ -16,8 +16,16 @@ public sealed class TaskQueryFacade : ITaskQuery
 
     /// <inheritdoc />
     public IReadOnlyCollection<ScheduledTaskInfo> Enumerate()
+        => EnumerateAsync(CancellationToken.None).GetAwaiter().GetResult();
+
+    public async Task<IReadOnlyCollection<ScheduledTaskInfo>> EnumerateAsync(CancellationToken ct)
     {
-        var xml = RunSchtasks("/query /xml");
+        var xml = await RunProcessAsync(CreateStartInfo(["/query", "/xml"]), TimeSpan.FromSeconds(30), ct).ConfigureAwait(false);
+        return ParseTasks(xml);
+    }
+
+    internal static IReadOnlyCollection<ScheduledTaskInfo> ParseTasks(string xml)
+    {
         var doc = new XmlDocument();
         doc.LoadXml(NormalizeTaskListXml(xml));
 
@@ -28,7 +36,9 @@ public sealed class TaskQueryFacade : ITaskQuery
         foreach (XmlNode taskNode in doc.SelectNodes("//t:Task", ns)!)
         {
             var uri = taskNode.SelectSingleNode("t:RegistrationInfo/t:URI", ns)?.InnerText;
-            var command = taskNode.SelectSingleNode(".//t:Actions/t:Exec/t:Command", ns)?.InnerText;
+            var commands = taskNode.SelectNodes("t:Actions/t:Exec/t:Command", ns)!.Cast<XmlNode>()
+                .Select(node => node.InnerText).Where(command => !string.IsNullOrWhiteSpace(command))
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             if (string.IsNullOrEmpty(uri))
             {
                 continue;
@@ -38,7 +48,10 @@ public sealed class TaskQueryFacade : ITaskQuery
             var enabledText = taskNode.SelectSingleNode("t:Settings/t:Enabled", ns)?.InnerText;
             var enabled = !"false".Equals(enabledText, StringComparison.OrdinalIgnoreCase);
             var hasLogonTrigger = taskNode.SelectSingleNode("t:Triggers/t:LogonTrigger", ns) is not null;
-            result.Add(new ScheduledTaskInfo(uri, name, command, enabled, hasLogonTrigger));
+            var actions = taskNode.SelectNodes("t:Actions/*", ns)!.Cast<XmlNode>().ToArray();
+            var unresolved = actions.Length == 0 || actions.Any(action => action.LocalName != "Exec"
+                || string.IsNullOrWhiteSpace(action.SelectSingleNode("t:Command", ns)?.InnerText));
+            result.Add(new ScheduledTaskInfo(uri, name, commands.FirstOrDefault(), enabled, hasLogonTrigger, commands, unresolved));
         }
         return result;
     }
@@ -58,32 +71,61 @@ public sealed class TaskQueryFacade : ITaskQuery
     /// <inheritdoc />
     public void DeleteTask(string taskPath)
     {
-        RunSchtasks($"/delete /tn \"{taskPath}\" /f");
+        RunProcessAsync(CreateStartInfo(["/delete", "/tn", taskPath, "/f"]), TimeSpan.FromSeconds(30), CancellationToken.None).GetAwaiter().GetResult();
     }
 
     /// <inheritdoc />
     public void SetTaskEnabled(string taskPath, bool enabled)
     {
-        RunSchtasks($"/change /tn \"{taskPath}\" /{(enabled ? "enable" : "disable")}");
+        RunProcessAsync(CreateStartInfo(["/change", "/tn", taskPath, enabled ? "/enable" : "/disable"]), TimeSpan.FromSeconds(30), CancellationToken.None).GetAwaiter().GetResult();
     }
 
-    private static string RunSchtasks(string arguments)
+    internal static ProcessStartInfo CreateStartInfo(IEnumerable<string> arguments)
     {
-        var psi = new ProcessStartInfo("schtasks.exe", arguments)
+        var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "schtasks.exe"))
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
             CreateNoWindow = true
         };
-        using var process = Process.Start(psi)!;
-        var output = process.StandardOutput.ReadToEnd();
-        var error = process.StandardError.ReadToEnd();
-        process.WaitForExit(30_000);
-        if (process.ExitCode != 0)
+        foreach (var argument in arguments) psi.ArgumentList.Add(argument);
+        return psi;
+    }
+
+    internal static async Task<string> RunProcessAsync(ProcessStartInfo start, TimeSpan limit, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(limit);
+        using var process = new Process { StartInfo = start };
+        if (!process.Start()) throw new IOException("无法启动计划任务查询");
+        var output = process.StandardOutput.ReadToEndAsync(timeout.Token);
+        var error = process.StandardError.ReadToEndAsync(timeout.Token);
+        try
         {
-            throw new InvalidOperationException($"schtasks 执行失败：{error.Trim()}");
+            await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+            var results = await Task.WhenAll(output, error).ConfigureAwait(false);
+            if (process.ExitCode != 0)
+                throw new IOException($"schtasks 执行失败（{process.ExitCode}）：{results[1].Trim()}");
+            return results[0];
         }
-        return output;
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw new TimeoutException($"计划任务查询超过 {limit.TotalSeconds:g} 秒，请稍后重试");
+        }
+        finally
+        {
+            try
+            {
+                if (!process.HasExited) process.Kill(entireProcessTree: true);
+            }
+            finally
+            {
+                // Observe both reader tasks even when waiting was canceled.
+                try { await Task.WhenAll(output, error).ConfigureAwait(false); }
+                catch (OperationCanceledException) { }
+            }
+        }
     }
 }

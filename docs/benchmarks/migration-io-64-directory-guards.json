@@ -1,0 +1,132 @@
+{
+  "measuredAt": "2026-12-22T11:06:11.3101968+08:00",
+  "sampleMiB": 64,
+  "alternateStreamBytes": 1048576,
+  "volume": "E:\\",
+  "note": "Same-volume isolated NTFS files. OS cache is not cleared; copy precedes move. Stage intervals come from progress boundaries. Copy vs move compares complete modes, not a before/after version benchmark. No GUI, physical I/O counters, peak memory or competitor measurement.",
+  "runs": [
+    {
+      "iteration": 0,
+      "mode": "verified-copy-only",
+      "planningHashMilliseconds": 508.7115,
+      "snapshotMilliseconds": null,
+      "executionMilliseconds": 420.5853,
+      "phasesMilliseconds": {
+        "copy": 58.0377,
+        "target-verification": 346.1359,
+        "alternate-stream-verification": 13.832,
+        "metadata": 2.1149,
+        "publication": 0.6128
+      },
+      "managedAllocatedBytes": 200648,
+      "restoreMilliseconds": null,
+      "configurationReads": 1,
+      "ordinaryEmptyTreeRemovalVerified": true,
+      "contentAndStreamsVerified": true
+    },
+    {
+      "iteration": 0,
+      "mode": "move-with-final-rechecks",
+      "planningHashMilliseconds": 508.7115,
+      "snapshotMilliseconds": 57.6988,
+      "executionMilliseconds": 1085.7647,
+      "phasesMilliseconds": {
+        "copy": 39.0474,
+        "target-verification": 342.6005,
+        "alternate-stream-verification": 21.8768,
+        "metadata": 0.5803,
+        "publication": 1.0768,
+        "final-source-verification": 333.1214,
+        "final-target-verification": 341.2626,
+        "source-removal": 6.268
+      },
+      "managedAllocatedBytes": 158896,
+      "restoreMilliseconds": 428.1374,
+      "configurationReads": 2,
+      "ordinaryEmptyTreeRemovalVerified": true,
+      "contentAndStreamsVerified": true
+    },
+    {
+      "iteration": 1,
+      "mode": "verified-copy-only",
+      "planningHashMilliseconds": 385.086,
+      "snapshotMilliseconds": null,
+      "executionMilliseconds": 441.5742,
+      "phasesMilliseconds": {
+        "copy": 32.9632,
+        "target-verification": 397.0106,
+        "alternate-stream-verification": 10.5537,
+        "metadata": 0.694,
+        "publication": 0.3818
+      },
+      "managedAllocatedBytes": 15336,
+      "restoreMilliseconds": null,
+      "configurationReads": 1,
+      "ordinaryEmptyTreeRemovalVerified": true,
+      "contentAndStreamsVerified": true
+    },
+    {
+      "iteration": 1,
+      "mode": "move-with-final-rechecks",
+      "planningHashMilliseconds": 385.086,
+      "snapshotMilliseconds": 11.1327,
+      "executionMilliseconds": 1076.6173,
+      "phasesMilliseconds": {
+        "copy": 35.2248,
+        "target-verification": 353.3805,
+        "alternate-stream-verification": 20.3188,
+        "metadata": 0.5918,
+        "publication": 0.3192,
+        "final-source-verification": 331.1972,
+        "final-target-verification": 330.1047,
+        "source-removal": 5.5379
+      },
+      "managedAllocatedBytes": 29624,
+      "restoreMilliseconds": 371.664,
+      "configurationReads": 2,
+      "ordinaryEmptyTreeRemovalVerified": true,
+      "contentAndStreamsVerified": true
+    },
+    {
+      "iteration": 2,
+      "mode": "verified-copy-only",
+      "planningHashMilliseconds": 374.5861,
+      "snapshotMilliseconds": null,
+      "executionMilliseconds": 396.1941,
+      "phasesMilliseconds": {
+        "copy": 24.8848,
+        "target-verification": 356.8459,
+        "alternate-stream-verification": 12.9477,
+        "metadata": 1.01,
+        "publication": 0.5516
+      },
+      "managedAllocatedBytes": 15336,
+      "restoreMilliseconds": null,
+      "configurationReads": 1,
+      "ordinaryEmptyTreeRemovalVerified": true,
+      "contentAndStreamsVerified": true
+    },
+    {
+      "iteration": 2,
+      "mode": "move-with-final-rechecks",
+      "planningHashMilliseconds": 374.5861,
+      "snapshotMilliseconds": 9.0219,
+      "executionMilliseconds": 1065.9255,
+      "phasesMilliseconds": {
+        "copy": 32.3772,
+        "target-verification": 337.0815,
+        "alternate-stream-verification": 21.2366,
+        "metadata": 0.6928,
+        "publication": 0.3582,
+        "final-source-verification": 331.4857,
+        "final-target-verification": 337.7071,
+        "source-removal": 4.9985
+      },
+      "managedAllocatedBytes": 159880,
+      "restoreMilliseconds": 380.2907,
+      "configurationReads": 2,
+      "ordinaryEmptyTreeRemovalVerified": true,
+      "contentAndStreamsVerified": true
+    }
+  ]
+}

@@ -460,14 +460,14 @@ public sealed class VisualizationViewModel : ViewModelBase
         }
         StatusText = $"正在迁移 {node.Name}…";
         var progress = new Progress<OperationProgress>(p =>
-            StatusText = $"迁移中：{p.Stage} ({p.CurrentActionIndex}/{p.TotalActions})");
+            StatusText = $"迁移中：{OperationProgressPresentation.Format(p)}");
         try
         {
             var result = await _services.Visualization.EnqueueMigrationAsync(
                 new[] { node.Path }, DestinationRoot.Trim(), progress, CancellationToken.None);
             StatusText = result.Success
                 ? $"已迁移 {node.Name}"
-                : $"迁移失败：{result.Error}（已回滚）";
+                : $"迁移失败：{result.Error}";
             if (result.Success)
             {
                 RemoveNode(node);

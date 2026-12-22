@@ -1,0 +1,8 @@
+{
+  "measuredAt": "2026-12-21T13:26:26.9986665+08:00",
+  "bytes": 1048576,
+  "separateProcess": true,
+  "uncommittedSnapshotFound": true,
+  "restoredContentVerified": true,
+  "note": "Controlled process exit after a completed move, before commit. Not power-loss or mid-copy crash coverage."
+}

@@ -18,4 +18,9 @@ public sealed record JunkItem(
     SafetyVerdict Verdict,
     long EstimatedSizeBytes,          // 预计释放空间（占用文件跳过，不计入）
     bool DefaultSelected,             // UI 默认是否勾选
-    string Description);              // UI 展示描述（如"Edge 缓存""回收站"）
+    string Description,
+    bool MeasurementComplete = true,
+    IReadOnlyList<string>? ScanExcludedPaths = null,
+    bool CanClean = true,
+    IReadOnlyList<string>? RequiredStoppedProcessImages = null,
+    bool IncludesAlternateStreams = false, bool RequireFileTarget = false, string? ExpectedFileIdentity = null);

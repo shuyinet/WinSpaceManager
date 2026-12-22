@@ -1,0 +1,64 @@
+{
+  "measuredAt": "2026-12-22T13:49:45.0199123+08:00",
+  "sourceVolume": "E:\\",
+  "targetVolume": "F:\\",
+  "actualVolumesDistinct": true,
+  "mainBytes": 1048576,
+  "fileStreamBytes": 1024,
+  "directoryStreamBytes": 196608,
+  "runs": [
+    {
+      "mode": "success",
+      "executionMilliseconds": 305.7696,
+      "reopenedRecoveryMilliseconds": 332.1644,
+      "contentVerified": true,
+      "targetRemoved": true,
+      "retainedFileCount": 0,
+      "retainedContentVerified": false,
+      "automaticRecoveryVerified": false,
+      "interrupted": false,
+      "requiresManualRecovery": false,
+      "actionCount": 10
+    },
+    {
+      "mode": "failure-after-tree",
+      "executionMilliseconds": 319.1147,
+      "reopenedRecoveryMilliseconds": 18.2208,
+      "contentVerified": true,
+      "targetRemoved": true,
+      "retainedFileCount": 0,
+      "retainedContentVerified": false,
+      "automaticRecoveryVerified": true,
+      "interrupted": true,
+      "requiresManualRecovery": false,
+      "actionCount": 10
+    },
+    {
+      "mode": "cancel-after-stream",
+      "executionMilliseconds": 196.9129,
+      "reopenedRecoveryMilliseconds": 15.7681,
+      "contentVerified": true,
+      "targetRemoved": true,
+      "retainedFileCount": 0,
+      "retainedContentVerified": false,
+      "automaticRecoveryVerified": true,
+      "interrupted": true,
+      "requiresManualRecovery": false,
+      "actionCount": 10
+    },
+    {
+      "mode": "junction-existing-target",
+      "executionMilliseconds": 184.1543,
+      "reopenedRecoveryMilliseconds": 92.772,
+      "contentVerified": true,
+      "targetRemoved": false,
+      "retainedFileCount": 5000,
+      "retainedContentVerified": true,
+      "automaticRecoveryVerified": false,
+      "interrupted": false,
+      "requiresManualRecovery": false,
+      "actionCount": 10
+    }
+  ],
+  "note": "Owned synthetic directory; real service plan/executor/queue and reopened snapshot recovery. Injected exceptions/cancellation are not power loss, device failure, GUI or application compatibility evidence."
+}

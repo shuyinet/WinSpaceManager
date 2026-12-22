@@ -29,6 +29,13 @@ public sealed class BrowserRunningException : CleanupException
     }
 }
 
+/// <summary>应用缓存对应程序正在运行，尚未提交清理。</summary>
+public sealed class ApplicationRunningException(IReadOnlyList<string> runningApplications)
+    : CleanupException($"相关应用正在运行，请关闭后重试：{string.Join("、", runningApplications)}")
+{
+    public IReadOnlyList<string> RunningApplications { get; } = runningApplications;
+}
+
 /// <summary>回收站清空失败（FR-CLEAN-01）。</summary>
 public sealed class RecycleBinEmptyFailedException : CleanupException
 {

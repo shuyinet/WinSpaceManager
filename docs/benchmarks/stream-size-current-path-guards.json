@@ -1,0 +1,144 @@
+{
+  "measuredAt": "2026-12-22T12:58:50.2380639+08:00",
+  "files": 2000,
+  "filesWithNamedStream": 200,
+  "results": [
+    {
+      "mode": "individual-files",
+      "round": 0,
+      "streams": false,
+      "bytes": 256000,
+      "milliseconds": 38.4569,
+      "allocatedBytes": 192096
+    },
+    {
+      "mode": "individual-files",
+      "round": 0,
+      "streams": true,
+      "bytes": 358400,
+      "milliseconds": 60.3451,
+      "allocatedBytes": 91488
+    },
+    {
+      "mode": "individual-files",
+      "round": 1,
+      "streams": false,
+      "bytes": 256000,
+      "milliseconds": 37.4396,
+      "allocatedBytes": 192096
+    },
+    {
+      "mode": "individual-files",
+      "round": 1,
+      "streams": true,
+      "bytes": 358400,
+      "milliseconds": 56.6255,
+      "allocatedBytes": 91296
+    },
+    {
+      "mode": "individual-files",
+      "round": 2,
+      "streams": false,
+      "bytes": 256000,
+      "milliseconds": 43.6684,
+      "allocatedBytes": 192096
+    },
+    {
+      "mode": "individual-files",
+      "round": 2,
+      "streams": true,
+      "bytes": 358400,
+      "milliseconds": 57.5272,
+      "allocatedBytes": 91296
+    },
+    {
+      "mode": "production-directory",
+      "round": 0,
+      "streams": false,
+      "bytes": 256000,
+      "milliseconds": 4.9485,
+      "allocatedBytes": 723232,
+      "progressReports": 3,
+      "examinedFiles": 2000,
+      "progressTotalsVerified": true
+    },
+    {
+      "mode": "production-directory",
+      "round": 0,
+      "streams": true,
+      "bytes": 358400,
+      "milliseconds": 288.4219,
+      "allocatedBytes": 2688520,
+      "progressReports": 4,
+      "examinedFiles": 2000,
+      "progressTotalsVerified": true
+    },
+    {
+      "mode": "production-directory",
+      "round": 1,
+      "streams": true,
+      "bytes": 358400,
+      "milliseconds": 283.3632,
+      "allocatedBytes": 2365720,
+      "progressReports": 4,
+      "examinedFiles": 2000,
+      "progressTotalsVerified": true
+    },
+    {
+      "mode": "production-directory",
+      "round": 1,
+      "streams": false,
+      "bytes": 256000,
+      "milliseconds": 1.3276,
+      "allocatedBytes": 722520,
+      "progressReports": 3,
+      "examinedFiles": 2000,
+      "progressTotalsVerified": true
+    },
+    {
+      "mode": "production-directory",
+      "round": 2,
+      "streams": false,
+      "bytes": 256000,
+      "milliseconds": 6.2522,
+      "allocatedBytes": 722424,
+      "progressReports": 3,
+      "examinedFiles": 2000,
+      "progressTotalsVerified": true
+    },
+    {
+      "mode": "production-directory",
+      "round": 2,
+      "streams": true,
+      "bytes": 358400,
+      "milliseconds": 285.4202,
+      "allocatedBytes": 2317624,
+      "progressReports": 4,
+      "examinedFiles": 2000,
+      "progressTotalsVerified": true
+    },
+    {
+      "mode": "production-directory",
+      "round": 3,
+      "streams": true,
+      "bytes": 358400,
+      "milliseconds": 284.446,
+      "allocatedBytes": 2317624,
+      "progressReports": 4,
+      "examinedFiles": 2000,
+      "progressTotalsVerified": true
+    },
+    {
+      "mode": "production-directory",
+      "round": 3,
+      "streams": false,
+      "bytes": 256000,
+      "milliseconds": 1.266,
+      "allocatedBytes": 674424,
+      "progressReports": 3,
+      "examinedFiles": 2000,
+      "progressTotalsVerified": true
+    }
+  ],
+  "note": "Owned flat synthetic directory, sequential runs with OS cache retained; directory mode invokes current production measurement and synchronous progress capture. Logical byte counts, not physical space, GUI latency or competitor evidence."
+}

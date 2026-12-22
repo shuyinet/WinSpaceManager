@@ -22,7 +22,7 @@ public interface IUninstallService : IModuleService
     /// 来源：注册表 Uninstall 键（HKLM/HKCU/WOW6432Node）+ UWP/商店应用 + Windows 可选功能。
     /// 流式返回避免大集合 OOM；支持即时搜索过滤、按名称/大小/安装日期排序（UI 层）。
     /// </summary>
-    IAsyncEnumerable<UninstallItem> ScanInstalledAsync(IProgress<ScanProgress>? progress, CancellationToken ct);
+    IAsyncEnumerable<UninstallItem> ScanInstalledAsync(IProgress<ScanProgress>? progress, CancellationToken ct, bool measureMissingSizes = true);
 
     /// <summary>
     /// 获取卸载命令详情（FR-UNINSTALL-01/02/03）。

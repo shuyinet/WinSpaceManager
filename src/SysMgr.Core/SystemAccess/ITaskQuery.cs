@@ -8,6 +8,9 @@ public interface ITaskQuery
     /// <summary>枚举全部计划任务（Path 为 "\Folder\TaskName" 形式）。</summary>
     IReadOnlyCollection<ScheduledTaskInfo> Enumerate();
 
+    Task<IReadOnlyCollection<ScheduledTaskInfo>> EnumerateAsync(CancellationToken ct)
+        => Task.Run(Enumerate, ct);
+
     /// <summary>按任务路径删除任务。</summary>
     void DeleteTask(string taskPath);
 
@@ -21,4 +24,6 @@ public sealed record ScheduledTaskInfo(
     string Name,
     string? ExecutablePath,
     bool Enabled = true,
-    bool HasLogonTrigger = false);
+    bool HasLogonTrigger = false,
+    IReadOnlyList<string>? ExecutablePaths = null,
+    bool HasUnresolvedActions = false);

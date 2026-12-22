@@ -8,6 +8,6 @@ namespace SysMgr.Core.Queue;
 /// </summary>
 public interface IOperationPlanRegistry
 {
-    /// <summary>按 opId 查找计划；不存在返回 null。</summary>
+    /// <summary>按 opId 查找等待中、执行中或最近保留的已结束计划；未保留则返回 null。历史恢复应使用磁盘快照。</summary>
     OperationPlan? Find(Guid opId);
 }
