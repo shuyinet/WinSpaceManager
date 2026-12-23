@@ -32,11 +32,45 @@ internal static class Program
             { Source = new Uri("pack://application:,,,/sysmgr;component/Themes/Controls.xaml") });
         var cleanup = args.Contains("--cleanup");
         Page page = cleanup ? new CleanupPage(new SysMgr.App.SysMgrServices(
-            null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!)) : new DashboardPage(null!);
+            null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!))
+            : args.Contains("--visualization") ? new VisualizationPage(null!)
+            : args.Contains("--migration") ? new MigrationPage(null!)
+            : args.Contains("--software-move") ? new SoftwareMovePage(null!)
+            : args.Contains("--uninstall") ? new UninstallPage(null!)
+            : args.Contains("--startup") ? new StartupPage(null!)
+            : args.Contains("--cslim") ? new CSlimPage(null!)
+            : args.Contains("--live") ? new LiveStreamPage((SysMgr.App.ViewModels.LiveStreamViewModel)null!)
+            : args.Contains("--residual") ? new ResidualPage(new SysMgr.App.SysMgrServices(
+                null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!))
+            : args.Contains("--history") ? new HistoryPage(new SysMgr.App.ViewModels.HistoryViewModel((SysMgr.Core.Rollback.IRollbackEngine)null!))
+            : args.Contains("--screenshot") ? new ScreenshotPage(null!)
+            : args.Contains("--shred") ? new ShredPage(null!)
+            : args.Contains("--settings") ? new SettingsPage(new SysMgr.App.SysMgrServices(
+                null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!)) : new DashboardPage(null!);
         var content = (FrameworkElement)page.Content;
         page.Content = null;
         content.Resources.MergedDictionaries.Add(page.Resources);
         content.DataContext = page.DataContext;
+        if (page is LiveStreamPage)
+            content.DataContext = new
+            {
+                IsPaused = false, PauseButtonText = "暂停显示",
+                Entries = new[] { new SysMgr.Core.Logging.OperationLogEntry(Guid.NewGuid(), DateTimeOffset.Now, "migration", "preview", "MoveFile", @"C:\preview-only\项目资料\年度归档.zip", null, @"D:\preview-only\归档", "Success", 1234, null) }
+            };
+        if (page is ScreenshotPage)
+            content.DataContext = new ScreenshotPreviewData();
+        if (page is VisualizationPage visualization && args.Contains("--result"))
+        {
+            var children = new[] { ("视频素材", 48, SysMgr.Modules.Visualization.VisFileKind.Video),
+                ("项目文档", 24, SysMgr.Modules.Visualization.VisFileKind.Document),
+                ("安装包", 16, SysMgr.Modules.Visualization.VisFileKind.Installer),
+                ("图片", 12, SysMgr.Modules.Visualization.VisFileKind.Image) }
+                .Select(item => new SysMgr.Modules.Visualization.TreemapNode(item.Item1, @"C:\preview-only\" + item.Item1,
+                    true, (long)item.Item2 << 30, item.Item3, [], (long)item.Item2 << 30, 10, false, DateTimeOffset.Now, false)).ToArray();
+            visualization.ViewModel.DrillInto(new("预览样例", @"C:\preview-only", true, 100L << 30,
+                SysMgr.Modules.Visualization.VisFileKind.Other, children, 0, 0, false, DateTimeOffset.Now, false));
+            visualization.ViewModel.SelectedNode = children[0];
+        }
         if (cleanup && args.Contains("--result"))
         {
             var model = ((CleanupPage)page).ViewModel;
@@ -57,7 +91,53 @@ internal static class Program
             retained.AddItem(Item(SysMgr.Modules.Cleanup.JunkKind.WpsBackup, 300L << 20, false) with { CanClean = false });
             model.Groups.Add(retained);
         }
-        if (!cleanup && args.Contains("--result"))
+        if (page is CSlimPage slim && args.Contains("--result"))
+        {
+            slim.ViewModel.AnalysisCategories.Add(new(default, 48L << 30, "静态预览样例，不代表本机计量"));
+            slim.ViewModel.LargeFiles.Add(new(new(@"C:\preview-only\年度项目资料\需要迁移的大型归档.zip", 12L << 30, DateTimeOffset.Now, SysMgr.Modules.CSlim.LargeFileKind.Installer), false));
+            slim.ViewModel.WindowsResiduals.Add(new(new(SysMgr.Modules.CSlim.WindowsResidualKind.WindowsOld, @"C:\preview-only\Windows.old", 18L << 30, "预览样例：清除后无法回退上一 Windows 版本，请先确认。"), false));
+        }
+        if (page is ResidualPage residual && args.Contains("--result"))
+        {
+            residual.ViewModel.Items.Add(new(new(Guid.NewGuid(), Guid.NewGuid(), SysMgr.Modules.Residual.ResidualCategory.File,
+                @"C:\preview-only\示例软件\缓存\旧版本安装资料", null,
+                new(SysMgr.Core.Safety.SafetyLevel.High, "静态预览：已识别缓存目录", []), 320L << 20, "示例软件", "示例软件缓存目录（预览样例）"), false));
+            residual.ViewModel.Items.Add(new(new(Guid.NewGuid(), Guid.NewGuid(), SysMgr.Modules.Residual.ResidualCategory.File,
+                @"C:\preview-only\共享目录\需要人工核对的项目", null,
+                new(SysMgr.Core.Safety.SafetyLevel.Low, "静态预览：可能关联其他软件，需要核对", []), null, "示例软件", "共享项目，需要核对（预览样例）"), false));
+            ((DataGrid)residual.FindName("ResidualEntries")).SelectedItem = residual.ViewModel.Items[1];
+        }
+        if (page is HistoryPage history && args.Contains("--result"))
+        {
+            history.ViewModel.Entries.Add(new(Guid.NewGuid(), DateTimeOffset.Now, "migration", null,
+                @"预览样例：将 C:\preview-only\项目归档\年度交付资料.zip 迁移至 D:\preview-only\归档", default, 12L << 30, SysMgr.Core.Rollback.SnapshotStatus.Committed));
+            history.ViewModel.Selected = history.ViewModel.Entries[0];
+        }
+        if (page is UninstallPage uninstall && args.Contains("--result"))
+        {
+            uninstall.ViewModel.Items.Add(new(Guid.NewGuid(), "示例设计工具 - 项目协作与扩展组件", "示例发布者", "2026.1", DateTimeOffset.Now, 3200L << 20, @"C:\preview-only\DesignTool", null, default, false, false, null, false));
+            uninstall.ViewModel.Items.Add(new(Guid.NewGuid(), "示例文档阅读器", "示例发布者", "1.0", null, null, @"C:\preview-only\Reader", null, default, false, true, null, false));
+            uninstall.ViewModel.Selected = uninstall.ViewModel.Items[0];
+        }
+        if (page is StartupPage startup && args.Contains("--result"))
+        {
+            startup.ViewModel.Items.Add(new(new("preview-1", "示例同步工具", @"C:\preview-only\SyncTool\sync.exe --background", SysMgr.Modules.Startup.StartupItemKind.RegistryRun, "preview-only", "sample", true, SysMgr.Modules.Startup.StartupImpact.Low, false, false)));
+            startup.ViewModel.Items.Add(new(new("preview-2", "项目自动备份与归档任务", @"C:\preview-only\BackupTools\backup.exe --profile project", SysMgr.Modules.Startup.StartupItemKind.ScheduledTaskLogon, "preview-only", null, false, SysMgr.Modules.Startup.StartupImpact.Unknown, false, false)));
+            startup.ViewModel.SelectedItem = startup.ViewModel.Items[0];
+        }
+        if (page is MigrationPage migration && args.Contains("--result"))
+        {
+            migration.ViewModel.Groups.Add(new SysMgr.App.ViewModels.LargeFileGroupViewModel("视频与归档（预览样例）", [
+                new(@"C:\preview-only\视频素材\年度项目交付最终审核版本.mp4", "年度项目交付最终审核版本.mp4", 12L << 30, SysMgr.Modules.Migration.LargeFileCategory.Other),
+                new(@"C:\preview-only\项目备份\历史归档.zip", "历史归档.zip", 3200L << 20, SysMgr.Modules.Migration.LargeFileCategory.Other)
+            ]));
+        }
+        if (page is SoftwareMovePage software && args.Contains("--result"))
+        {
+            software.ViewModel.Items.Add(new(new("示例设计工具（静态预览）", "示例发布者", "2026.1", @"C:\preview-only\DesignTool", 8L << 30, null)));
+            software.ViewModel.Items.Add(new(new("项目开发环境与扩展组件", "示例发布者", "1.0", @"C:\preview-only\DeveloperTools", 1200L << 20, null, false)));
+        }
+        if (page is DashboardPage && args.Contains("--result"))
         {
             var model = (SysMgr.App.ViewModels.DashboardViewModel)page.DataContext;
             var scanning = args.Contains("--scanning");
@@ -92,6 +172,11 @@ internal static class Program
         host.Arrange(new Rect(0, 0, width, height));
         host.UpdateLayout();
         if (args.Contains("--expanded")) ExpandDetails(host);
+        if (args.Contains("--bottom"))
+        {
+            FindScrollViewer(host)?.ScrollToEnd();
+            host.UpdateLayout();
+        }
         // Allow finite ring transitions to finish before capturing the detached content.
         var frame = new System.Windows.Threading.DispatcherFrame();
         var timer = new System.Windows.Threading.DispatcherTimer
@@ -126,6 +211,27 @@ internal static class Program
         if (root is Expander expander) expander.IsExpanded = true;
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
             ExpandDetails(VisualTreeHelper.GetChild(root, i));
+    }
+
+    private sealed class ScreenshotPreviewData
+    {
+        public string HotkeyText => "Ctrl + Alt + X";
+        public bool HotkeyEnabled { get; set; }
+        public int DelaySeconds { get; set; }
+        public SysMgr.App.ViewModels.DelayOption[] DelayOptions => [new(0, "无延迟")];
+        public string SaveDirectory => @"C:\preview-only\Screenshots";
+        public string RecentSummary => "暂无截图";
+        public string StatusText => "静态预览样例";
+        public object[] Recent => [];
+        public bool HasRecent => false;
+    }
+
+    private static ScrollViewer? FindScrollViewer(DependencyObject root)
+    {
+        if (root is ScrollViewer viewer && viewer.ScrollableHeight > 0) return viewer;
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            if (FindScrollViewer(VisualTreeHelper.GetChild(root, i)) is { } found) return found;
+        return null;
     }
 
     private static void CompareReference(string referencePath, string actualPath, string outputPath)

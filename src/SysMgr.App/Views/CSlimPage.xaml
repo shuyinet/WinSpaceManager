@@ -1,11 +1,13 @@
-<Page x:Class="SysMgr.App.Views.CSlimPage"
+﻿<Page x:Class="SysMgr.App.Views.CSlimPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       xmlns:behaviors="clr-namespace:SysMgr.App.Behaviors"
+      xmlns:converters="clr-namespace:SysMgr.App.Converters"
       Title="C 盘瘦身">
+    <Page.Resources><converters:CDriveCategoryConverter x:Key="CategoryText" /><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" /></Style></Page.Resources>
     <DockPanel LastChildFill="True">
-        <Border DockPanel.Dock="Bottom" Margin="26,0,26,12" Padding="12,8"
+        <Border DockPanel.Dock="Bottom" Margin="32,0,32,12" Padding="12,8"
                 Background="Transparent" CornerRadius="6">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="取消当前操作"
@@ -17,12 +19,12 @@
             </DockPanel>
         </Border>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="Transparent">
-        <StackPanel Margin="26,18,26,24">
+        <StackPanel Margin="32,24,32,32">
 
             <!-- 页头 -->
-            <Grid Margin="2,0,0,18">
+            <Grid Margin="0,0,0,20">
                 <StackPanel>
-                    <TextBlock Text="C 盘瘦身" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="C 盘瘦身" Style="{StaticResource PageTitle}" FontSize="32" />
                     <TextBlock Text="分析 C 盘空间分布，迁移大文件，清除 Windows 更新残留"
                                Style="{StaticResource PageSubtitle}" />
                 </StackPanel>
@@ -33,7 +35,7 @@
                 <StackPanel>
                     <TextBlock Text="C 盘空间分析" Style="{StaticResource SectionTitle}" Margin="0,0,0,12" />
 
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                    <WrapPanel Orientation="Horizontal" Margin="0,0,0,12">
                         <Button Style="{StaticResource GlowButton}" Content="快速分析" ToolTip="约 20 秒计量预算；未扫描部分计入其他"
                                 Command="{Binding AnalyzeCommand}" Margin="0,0,8,0" />
                         <Button Style="{StaticResource GhostButton}" Content="完整分析" Command="{Binding AnalyzeFullCommand}" ToolTip="不限计量时间，可随时取消；安装应用大小仍来自清单估算" Margin="0,0,8,0" />
@@ -42,12 +44,12 @@
                         <ui:ProgressRing Width="22" Height="22" VerticalAlignment="Center"
                                          IsIndeterminate="{Binding IsScanning}"
                                          Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}" />
-                        <TextBlock Margin="12,0,0,0" VerticalAlignment="Center"
+                        <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" MaxWidth="320" TextWrapping="Wrap"
                                    Text="{Binding StatusText}"
                                    Foreground="{StaticResource TextMutedBrush}" />
-                    </StackPanel>
+                    </WrapPanel>
 
-                    <ProgressBar Minimum="0" Maximum="100" Height="10"
+                    <ProgressBar Minimum="0" Maximum="100" Height="10" Foreground="{StaticResource AccentBrush}" Background="{StaticResource StrokeSoftBrush}"
                                  Value="{Binding UsedPercent, Mode=OneWay}" Margin="0,0,0,12" />
 
                     <DataGrid behaviors:ScrollBoundaryBehavior.TransferWheelAtBoundary="True" Style="{StaticResource Dark.DataGrid}"
@@ -55,7 +57,7 @@
                               AutoGenerateColumns="False" IsReadOnly="True"
                               CanUserAddRows="False" MaxHeight="220">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="分类" Binding="{Binding Category}" Width="1.2*" />
+                            <DataGridTextColumn Header="分类" Binding="{Binding Category, Converter={StaticResource CategoryText}}" Width="1.2*" />
                             <DataGridTextColumn Header="大小" Binding="{Binding SizeBytes, Converter={StaticResource BytesFormatterStatic}}" Width="1*" />
                             <DataGridTextColumn Header="说明" Binding="{Binding Description}" Width="2.4*" />
                         </DataGrid.Columns>
@@ -75,8 +77,8 @@
                         <Button Style="{StaticResource GlowButton}" Content="扫描大文件"
                                 Command="{Binding ScanLargeFilesCommand}" Margin="0,0,12,0" />
                         <TextBox Width="280" VerticalContentAlignment="Center"
-                                 IsEnabled="{Binding CanEditSelection}" AutomationProperties.Name="大文件迁移目标位置"
-                                 Text="{Binding DestinationRoot, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0" />
+                                 IsEnabled="{Binding CanEditSelection}"
+                                 Text="{Binding DestinationRoot, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0" AutomationProperties.Name="大文件迁移目标文件夹" ToolTip="填写其他磁盘上的目标文件夹，或点击“选择目标文件夹”" />
                         <Button Style="{StaticResource GhostButton}" Content="选择目标文件夹" IsEnabled="{Binding CanEditSelection}"
                                 Click="BrowseDestination_Click" Margin="0,0,8,0" />
                         <Button Style="{StaticResource GlowButton}" Content="迁移勾选项"
@@ -107,8 +109,8 @@
                               MaxHeight="360" EnableRowVirtualization="True" EnableColumnVirtualization="True"
                               VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True">
                         <DataGrid.Columns>
-                            <DataGridCheckBoxColumn Header="" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="0.4*" />
-                            <DataGridTextColumn Header="路径" Binding="{Binding Item.Path, Mode=OneWay}" Width="3*" />
+                            <DataGridTemplateColumn Header="" Width="64"><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" AutomationProperties.Name="{Binding Item.Path, StringFormat=选择文件：{0}}" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+                            <DataGridTextColumn Header="路径" Binding="{Binding Item.Path, Mode=OneWay}" Width="3*"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis" /><Setter Property="ToolTip" Value="{Binding Item.Path}" /></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn>
                             <DataGridTextColumn Header="大小" Binding="{Binding Item.SizeBytes, Converter={StaticResource BytesFormatterStatic}, Mode=OneWay}" Width="0.9*" />
                             <DataGridTextColumn Header="类型" Binding="{Binding KindText, Mode=OneWay}" Width="0.9*" />
                             <DataGridTextColumn Header="修改时间" Binding="{Binding Item.LastWriteTime, StringFormat=yyyy-MM-dd HH:mm, Mode=OneWay}" Width="1.2*" />
@@ -124,13 +126,14 @@
 
                     <DataGrid behaviors:ScrollBoundaryBehavior.TransferWheelAtBoundary="True" Style="{StaticResource Dark.DataGrid}"
                               ItemsSource="{Binding WindowsResiduals}" AutoGenerateColumns="False" CanUserAddRows="False"
+                              RowHeight="NaN" MinRowHeight="64"
                               MaxHeight="160" Margin="0,0,0,12">
                         <DataGrid.Columns>
-                            <DataGridCheckBoxColumn Header="" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="0.4*" />
-                            <DataGridTextColumn Header="类型" Binding="{Binding Item.Kind, Mode=OneWay}" Width="1.2*" />
+                            <DataGridTemplateColumn Header="" Width="64"><DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" AutomationProperties.Name="{Binding Item.Target, StringFormat=选择更新残留：{0}}" /></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+                            <DataGridTextColumn Header="类型" Binding="{Binding KindText, Mode=OneWay}" Width="1.2*" />
                             <DataGridTextColumn Header="路径" Binding="{Binding Item.Target, Mode=OneWay}" Width="2.4*" />
                             <DataGridTextColumn Header="大小" Binding="{Binding Item.SizeBytes, Converter={StaticResource BytesFormatterStatic}, Mode=OneWay}" Width="0.9*" />
-                            <DataGridTextColumn Header="警告" Binding="{Binding Item.Warning, Mode=OneWay}" Width="2*" />
+                            <DataGridTextColumn Header="警告" Binding="{Binding Item.Warning, Mode=OneWay}" Width="2*"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap" /><Setter Property="ToolTip" Value="{Binding Item.Warning}" /></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn>
                         </DataGrid.Columns>
                     </DataGrid>
 
@@ -144,7 +147,7 @@
                     <TextBlock Text="Windows 组件存储" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
                     <Button Content="分析组件存储" Command="{Binding AnalyzeComponentStoreCommand}"
                             Style="{StaticResource GlowButton}" HorizontalAlignment="Left" Margin="0,0,0,10" />
-                    <TextBox behaviors:ScrollBoundaryBehavior.TransferWheelAtBoundary="True" Text="{Binding ComponentStoreReport, Mode=OneWay}" IsReadOnly="True"
+                    <TextBox behaviors:ScrollBoundaryBehavior.TransferWheelAtBoundary="True" Text="{Binding ComponentStoreReport, Mode=OneWay}" Style="{StaticResource ReadOnlyDetails}"
                              TextWrapping="Wrap" MaxHeight="280" VerticalScrollBarVisibility="Auto" />
                 </StackPanel>
             </Border>

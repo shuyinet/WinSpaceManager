@@ -2,7 +2,7 @@
 ; Inno Setup 6
 
 #define MyAppName "WinSpaceManager"
-#define MyAppVersion "1.0.2"
+#define MyAppVersion "1.0.5"
 #define MyAppPublisher "SysMgr"
 #define MyAppExeName "sysmgr.exe"
 #define MyAppId "{{B1A2C3D4-E5F6-7890-ABCD-EF1234567890}"
@@ -20,7 +20,7 @@ DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
 DisableProgramGroupPage=yes
 OutputDir=..\artifacts
-OutputBaseFilename=SysMgr-Setup-{#MyAppVersion}
+OutputBaseFilename=WinSpaceManager-Setup-{#MyAppVersion}
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
@@ -43,6 +43,7 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 Name: "{userstartup}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: startupicon
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "运行 {#MyAppName}"; Flags: nowait postinstall skipifsilent unchecked
+; 主程序 requireAdministrator，安装完成后的启动必须继承已提升的安装器令牌。
+Filename: "{app}\{#MyAppExeName}"; Description: "运行 {#MyAppName}"; Flags: nowait postinstall skipifsilent unchecked runascurrentuser
 ; 静默安装（自动更新）完成后自动重启主程序
-Filename: "{app}\{#MyAppExeName}"; Flags: nowait; Check: WizardSilent
+Filename: "{app}\{#MyAppExeName}"; Flags: nowait runascurrentuser; Check: WizardSilent

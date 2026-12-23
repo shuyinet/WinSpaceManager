@@ -6,14 +6,15 @@ namespace SysMgr.App.Views;
 /// <summary>截图页：三种截图方式入口、设置与最近截图缩略图墙。</summary>
 public partial class ScreenshotPage : System.Windows.Controls.Page
 {
-    public ScreenshotPage()
+    public ScreenshotPage() : this(new ScreenshotViewModel(
+        ((App)Application.Current).Screenshots ?? throw new InvalidOperationException("截图服务未初始化")))
+    {
+    }
+
+    internal ScreenshotPage(ScreenshotViewModel viewModel)
     {
         InitializeComponent();
-
-        var service = ((App)Application.Current).Screenshots
-            ?? throw new InvalidOperationException("截图服务未初始化");
-
-        ViewModel = new ScreenshotViewModel(service);
+        ViewModel = viewModel;
         DataContext = ViewModel;
     }
 

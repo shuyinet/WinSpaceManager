@@ -21,14 +21,12 @@ public sealed class TreemapControl : FrameworkElement
     private static readonly Color DatabaseColor = (Color)ColorConverter.ConvertFromString("#A78BFA");
     private static readonly Color OtherColor = (Color)ColorConverter.ConvertFromString("#8A93A6");
 
-    private static readonly Brush DirFill = Freeze(new SolidColorBrush((Color)ColorConverter.ConvertFromString("#141D31")));
-    private static readonly Brush DirBorder = Freeze(new SolidColorBrush((Color)ColorConverter.ConvertFromString("#2C3B5C")));
     private static readonly Brush AggregateFill = Freeze(new SolidColorBrush((Color)ColorConverter.ConvertFromString("#232833")));
     private static readonly Brush AggregateBorder = Freeze(new SolidColorBrush((Color)ColorConverter.ConvertFromString("#3A4152")));
     private static readonly Brush TextBrush = Freeze(new SolidColorBrush((Color)ColorConverter.ConvertFromString("#E5EAF3")));
     private static readonly Brush SubTextBrush = Freeze(new SolidColorBrush((Color)ColorConverter.ConvertFromString("#9AA4B8")));
-    private static readonly Brush HoverBorderBrush = Freeze(new SolidColorBrush((Color)ColorConverter.ConvertFromString("#7DD3FC")));
-    private static readonly Brush SelectedBorderBrush = Freeze(new SolidColorBrush((Color)ColorConverter.ConvertFromString("#38BDF8")));
+    private static readonly Brush HoverBorderBrush = Freeze(new SolidColorBrush((Color)ColorConverter.ConvertFromString("#70DEC7")));
+    private static readonly Brush SelectedBorderBrush = Freeze(new SolidColorBrush((Color)ColorConverter.ConvertFromString("#46C6AD")));
 
     private readonly Dictionary<VisFileKind, Brush> _kindFills = new();
     private readonly Dictionary<VisFileKind, Brush> _kindBorders = new();
@@ -136,11 +134,6 @@ public sealed class TreemapControl : FrameworkElement
                 fill = AggregateFill;
                 border = AggregateBorder;
             }
-            else if (node.IsDirectory)
-            {
-                fill = DirFill;
-                border = DirBorder;
-            }
             else
             {
                 fill = _kindFills[node.DominantKind];
@@ -159,7 +152,7 @@ public sealed class TreemapControl : FrameworkElement
             }
 
             // 标签：空间足够时画名称 + 大小
-            if (box.Width >= 52 && box.Height >= 18)
+            if (box.Width >= 72 && box.Height >= 22)
             {
                 var name = node.IsDirectory ? node.Name + " \\" : node.Name;
                 var nameText = new FormattedText(
@@ -167,7 +160,7 @@ public sealed class TreemapControl : FrameworkElement
                     System.Globalization.CultureInfo.CurrentUICulture,
                     FlowDirection.LeftToRight,
                     bold,
-                    11.5,
+                    14,
                     TextBrush,
                     dpi)
                 {
@@ -177,21 +170,21 @@ public sealed class TreemapControl : FrameworkElement
                 };
                 dc.DrawText(nameText, new Point(box.X + 5, box.Y + 3));
 
-                if (box.Height >= 36)
+                if (box.Height >= 44)
                 {
                     var sizeText = new FormattedText(
                         Converters.BytesFormatter.Format(node.TotalBytes),
                         System.Globalization.CultureInfo.CurrentUICulture,
                         FlowDirection.LeftToRight,
                         typeface,
-                        10,
+                        12,
                         SubTextBrush,
                         dpi)
                     {
                         MaxTextWidth = box.Width - 8,
                         MaxLineCount = 1
                     };
-                    dc.DrawText(sizeText, new Point(box.X + 5, box.Y + 18));
+                    dc.DrawText(sizeText, new Point(box.X + 5, box.Y + 23));
                 }
             }
         }

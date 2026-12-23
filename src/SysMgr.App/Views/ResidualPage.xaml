@@ -1,24 +1,25 @@
-<Page x:Class="SysMgr.App.Views.ResidualPage"
+﻿<Page x:Class="SysMgr.App.Views.ResidualPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       Title="残留清除">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="Transparent">
-        <StackPanel Margin="26,18,26,24">
+        <StackPanel Margin="32,24,32,32">
 
             <!-- ===== 页头 ===== -->
-            <Grid Margin="2,0,0,18">
+            <Grid Margin="0,0,0,20">
+                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel>
-                    <TextBlock Text="残留清除" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="残留清除" Style="{StaticResource PageTitle}" FontSize="32" />
                     <TextBlock Text="扫描软件残留文件、注册表项与服务，安全清除并走回滚快照"
                                Style="{StaticResource PageSubtitle}" />
                 </StackPanel>
-                <Border Grid.Column="1" Style="{StaticResource Badge}" VerticalAlignment="Center" MaxWidth="420" Margin="12,0,0,0">
-                    <TextBlock Text="{Binding StatusText}" FontSize="12" TextWrapping="Wrap"
+                <Border Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource Badge}" VerticalAlignment="Center" Margin="0,12,0,0">
+                    <TextBlock Text="{Binding StatusText}" FontSize="14" TextWrapping="Wrap"
                                Foreground="{StaticResource AccentBrightBrush}" />
                 </Border>
             </Grid>
@@ -34,9 +35,9 @@
                     </Grid.ColumnDefinitions>
 
                     <!-- 搜索框 -->
-                    <Border Grid.Column="0" Background="#10000000" CornerRadius="8"
+                    <Border Grid.Column="0" Background="{StaticResource LayerBrush}" CornerRadius="8"
                             BorderBrush="{StaticResource StrokeSoftBrush}" BorderThickness="1"
-                            Height="34">
+                            Height="40">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -44,7 +45,7 @@
                             </Grid.ColumnDefinitions>
                             <ui:SymbolIcon Symbol="Search24" Width="16" Height="16" Margin="10,0,0,0"
                                            Foreground="{StaticResource TextMutedBrush}" />
-                            <TextBox Grid.Column="1" Margin="6,0,10,0"
+                            <TextBox Grid.Column="1" Margin="6,0,10,0" AutomationProperties.Name="需要扫描残留的软件名称" ToolTip="输入软件名称后扫描残留"
                                      VerticalContentAlignment="Center"
                                      BorderThickness="0" Background="Transparent"
                                      Foreground="{StaticResource TextPrimaryBrush}"
@@ -67,23 +68,25 @@
 
             <!-- ===== 残留列表 ===== -->
             <WrapPanel Margin="0,0,0,10" IsEnabled="{Binding CanEditSelection}">
-                <TextBox Width="280" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,10,6"
+                <TextBox Width="280" MinHeight="40" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,10,6"
                          ToolTip="筛选描述、目标路径、类别、安全说明或匹配依据" AutomationProperties.Name="筛选残留结果" />
                 <Button Content="仅勾选筛选中的建议项" Command="{Binding SelectRecommendedCommand}" Style="{StaticResource GhostButton}" Margin="0,0,8,6" />
                 <Button Content="取消全部勾选" Command="{Binding ClearSelectionCommand}" Style="{StaticResource GhostButton}" Margin="0,0,0,6" />
             </WrapPanel>
             <TextBlock Text="{Binding SelectionSummary}" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,6" />
             <TextBlock Text="筛选不会取消隐藏项目的勾选；清除将处理全部已勾选项目。悬停描述可查看匹配依据。"
-                       TextWrapping="Wrap" Foreground="{StaticResource TextMutedBrush}" FontSize="12" Margin="0,0,0,10" />
-            <DataGrid Style="{StaticResource Dark.DataGrid}"
+                       TextWrapping="Wrap" Foreground="{StaticResource TextMutedBrush}" FontSize="14" Margin="0,0,0,10" />
+            <DataGrid x:Name="ResidualEntries" Style="{StaticResource Dark.DataGrid}"
                       ItemsSource="{Binding ItemsView}"
-                      AutoGenerateColumns="False"
+                      HeadersVisibility="Column" RowHeaderWidth="0" AutoGenerateColumns="False"
                       IsReadOnly="False"
                       CanUserAddRows="False"
                       MinHeight="220" MaxHeight="520" EnableRowVirtualization="True" VirtualizingPanel.VirtualizationMode="Recycling"
                       ScrollViewer.CanContentScroll="True" IsEnabled="{Binding CanEditSelection}">
                 <DataGrid.Columns>
-                    <DataGridCheckBoxColumn Header="" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="0.4*" />
+                    <DataGridTemplateColumn Header="" Width="64">
+                        <DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="{Binding Item.Description, StringFormat=选择残留项：{0}}" /></DataTemplate></DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                     <DataGridTemplateColumn Header="描述" SortMemberPath="Item.Description" Width="2*">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
@@ -92,20 +95,29 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
                     <DataGridTextColumn Header="类别" Binding="{Binding CategoryText, Mode=OneWay}" Width="0.9*" />
-                    <DataGridTextColumn Header="目标" Binding="{Binding Item.Target, Mode=OneWay}" Width="2*" />
+                    <DataGridTextColumn Header="目标" Binding="{Binding Item.Target, Mode=OneWay}" Width="2*">
+                        <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis" /><Setter Property="ToolTip" Value="{Binding Item.Target}" /></Style></DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
                     <DataGridTextColumn Header="安全说明" Binding="{Binding SafetyText, Mode=OneWay}" SortMemberPath="Item.Verdict.Level" Width="0.9*" />
                     <DataGridTextColumn Header="文件大小" Binding="{Binding SizeText, Mode=OneWay}" SortMemberPath="Item.EstimatedSizeBytes" Width="0.9*" />
                     <DataGridTextColumn Header="命中关键词" Binding="{Binding Item.MatchedBy, Mode=OneWay}" Width="1*" />
                 </DataGrid.Columns>
             </DataGrid>
+            <StackPanel Margin="0,12,0,0">
+                <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding SelectedItem, ElementName=ResidualEntries}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+                <TextBlock Text="选中项目的完整目标" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6" />
+                <TextBox Text="{Binding SelectedItem.Item.Target, ElementName=ResidualEntries, Mode=OneWay}" Style="{StaticResource ReadOnlyDetails}" MaxHeight="100" AutomationProperties.Name="残留项完整目标" />
+                <TextBlock Text="匹配依据" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,10,0,6" />
+                <TextBox Text="{Binding SelectedItem.EvidenceText, ElementName=ResidualEntries, Mode=OneWay}" Style="{StaticResource ReadOnlyDetails}" MaxHeight="140" AutomationProperties.Name="残留项匹配依据" />
+            </StackPanel>
 
             <!-- ===== 清除操作区 ===== -->
             <Border Style="{StaticResource TechCardAlt}" Margin="0,14,0,0" Padding="16,12">
                 <WrapPanel>
                     <ui:SymbolIcon Symbol="Warning24" Width="18" Height="18" Margin="0,0,10,0"
                                    Foreground="{StaticResource WarningBrush}" />
-                    <TextBlock Text="勾选要清除的残留项后点击右侧按钮，操作将创建回滚快照"
-                               FontSize="12.5" Foreground="{StaticResource TextMutedBrush}"
+                    <TextBlock Text="勾选残留项后点击“清除勾选项”，在预览中核对操作与恢复信息。" TextWrapping="Wrap"
+                               FontSize="14" Foreground="{StaticResource TextMutedBrush}"
                                VerticalAlignment="Center" Margin="0,0,18,0" />
                     <Button Style="{StaticResource DangerButton}" Content="清除勾选项"
                             Command="{Binding CleanCommand}" />
@@ -113,7 +125,7 @@
             </Border>
 
             <!-- ===== 提示 ===== -->
-            <TextBlock Margin="2,14,0,0" FontSize="12" TextWrapping="Wrap"
+            <TextBlock Margin="2,14,0,0" FontSize="14" TextWrapping="Wrap"
                        Foreground="{StaticResource TextMutedBrush}"
                        Text="提示：建议清理且大小已确认的文件通常默认勾选；谨慎处理项可能影响其他软件，请查看匹配依据并在清理预览中逐项确认。" />
         </StackPanel>

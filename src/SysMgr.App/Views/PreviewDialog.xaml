@@ -1,4 +1,4 @@
-<Window x:Class="SysMgr.App.Views.PreviewDialog"
+﻿<Window x:Class="SysMgr.App.Views.PreviewDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
@@ -7,6 +7,9 @@
         AllowsTransparency="True"
         Background="Transparent"
         Width="900"
+        MaxWidth="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Width}"
+        MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}"
+        FontFamily="Microsoft YaHei UI" FontSize="14" UseLayoutRounding="True"
         SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False">
@@ -42,7 +45,7 @@
                                    Foreground="{StaticResource AccentBrightBrush}" />
                     </Border>
                 </StackPanel>
-                <Button x:Name="CloseBtn" Width="34" Height="34" HorizontalAlignment="Right"
+                <Button x:Name="CloseBtn" Width="34" Height="40" HorizontalAlignment="Right" AutomationProperties.Name="关闭操作预演"
                         Margin="0,0,10,0" Click="Close_Click" Cursor="Hand"
                         Background="Transparent" BorderThickness="0">
                     <Button.Template>
@@ -55,6 +58,10 @@
                                 <Trigger Property="IsMouseOver" Value="True">
                                     <Setter TargetName="B" Property="Background" Value="#22FF4D62" />
                                 </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="B" Property="BorderBrush" Value="{StaticResource AccentBrightBrush}" />
+                                    <Setter TargetName="B" Property="BorderThickness" Value="2" />
+                                </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
                     </Button.Template>
@@ -62,7 +69,8 @@
             </Grid>
 
             <!-- ===== 内容 ===== -->
-            <StackPanel Grid.Row="1" Margin="20,2,20,20">
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="20,2,20,20">
 
                 <!-- 描述 + 徽标组 -->
                 <TextBlock x:Name="DescriptionText" TextWrapping="Wrap"
@@ -71,17 +79,17 @@
                 <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                     <Border Style="{StaticResource Badge}" Margin="0,0,8,0">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="模块 " FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" />
-                            <TextBlock x:Name="ModuleText" FontSize="11.5" FontWeight="SemiBold"
+                            <TextBlock Text="模块 " FontSize="13" Foreground="{StaticResource TextMutedBrush}" />
+                            <TextBlock x:Name="ModuleText" FontSize="13" FontWeight="SemiBold"
                                        Foreground="{StaticResource TextSecondaryBrush}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Badge}" Margin="0,0,8,0">
-                        <TextBlock x:Name="FrText" FontSize="11.5"
+                        <TextBlock x:Name="FrText" FontSize="13"
                                    Foreground="{StaticResource TextSecondaryBrush}" />
                     </Border>
                     <Border x:Name="SafetyBadge" CornerRadius="6" Padding="8,2" Margin="0,0,8,0">
-                        <TextBlock x:Name="SafetyText" FontSize="11.5" FontWeight="SemiBold" />
+                        <TextBlock x:Name="SafetyText" FontSize="13" FontWeight="SemiBold" />
                     </Border>
                 </StackPanel>
 
@@ -104,7 +112,7 @@
                                                      Fill="{Binding KindColor}" />
                                             <TextBlock Text="{Binding KindText}"
                                                        Foreground="{Binding KindColor}"
-                                                       FontSize="12.5" />
+                                                       FontSize="14" />
                                         </StackPanel>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
@@ -117,13 +125,13 @@
                 </Border>
 
                 <!-- 提示条：普通 -->
-                <Border x:Name="InfoBar" CornerRadius="9" Background="#1218C0FF" Padding="12,9"
+                <Border x:Name="InfoBar" CornerRadius="9" Background="#1246C6AD" Padding="12,9"
                         Margin="0,12,0,0">
                     <DockPanel>
                         <ui:SymbolIcon DockPanel.Dock="Left" Symbol="Info24" Width="15" Height="15" Margin="0,0,8,0"
                                        Foreground="{StaticResource AccentBrightBrush}" />
                         <TextBlock Text="确认后先记录恢复信息再执行；失败时会尝试恢复可回滚步骤。永久清理等无内容备份的操作无法撤回。"
-                                   TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                   TextWrapping="Wrap" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" />
                     </DockPanel>
                 </Border>
 
@@ -135,7 +143,7 @@
                             <ui:SymbolIcon Symbol="Warning24" Width="15" Height="15" Margin="0,0,8,0"
                                            Foreground="{StaticResource DangerBrush}" />
                             <TextBlock Text="该操作安全等级为 Low，可能影响系统或软件稳定性，请仔细核对上方每一项。"
-                                       FontSize="12" FontWeight="SemiBold"
+                                       FontSize="14" FontWeight="SemiBold"
                                        Foreground="{StaticResource DangerBrush}" />
                         </StackPanel>
                         <CheckBox x:Name="AckBox" Margin="0,8,0,0"
@@ -146,7 +154,7 @@
                 </Border>
 
                 <!-- 备注 -->
-                <TextBox x:Name="NoteBox" Margin="0,12,0,0" Height="34"
+                <TextBox x:Name="NoteBox" Margin="0,12,0,0" Height="40"
                          VerticalContentAlignment="Center" Padding="10,0"
                          Background="{StaticResource CardAltBrush}"
                          BorderBrush="{StaticResource StrokeSoftBrush}"
@@ -172,6 +180,7 @@
                 </Grid>
 
             </StackPanel>
+            </ScrollViewer>
         </Grid>
     </Border>
 </Window>

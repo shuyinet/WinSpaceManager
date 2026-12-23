@@ -7,6 +7,7 @@
         AllowsTransparency="True"
         Background="Transparent"
         Width="560"
+        FontFamily="Microsoft YaHei UI" FontSize="14" UseLayoutRounding="True"
         SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False">
@@ -36,10 +37,11 @@
                         <ui:SymbolIcon Symbol="Warning20" Width="15" Height="15"
                                        Foreground="#FFD08A" />
                     </Border>
-                    <TextBlock x:Name="TitleText" FontSize="14" FontWeight="SemiBold"
+                    <TextBlock x:Name="TitleText" FontSize="16" FontWeight="SemiBold" MaxWidth="380" TextTrimming="CharacterEllipsis"
                                Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
                 </StackPanel>
                 <Button Width="34" Height="34" HorizontalAlignment="Right"
+                        AutomationProperties.Name="关闭确认对话框"
                         Margin="0,0,10,0" Click="Secondary_Click" Cursor="Hand"
                         Background="Transparent" BorderThickness="0">
                     <Button.Template>
@@ -52,6 +54,10 @@
                                 <Trigger Property="IsMouseOver" Value="True">
                                     <Setter TargetName="B" Property="Background" Value="#22FF4D62" />
                                 </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="B" Property="BorderBrush" Value="{StaticResource AccentBrightBrush}" />
+                                    <Setter TargetName="B" Property="BorderThickness" Value="2" />
+                                </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
                     </Button.Template>
@@ -59,9 +65,10 @@
             </Grid>
 
             <!-- 正文 -->
-            <TextBlock x:Name="MessageText" Grid.Row="1" Margin="24,2,24,0"
-                       FontSize="13" LineHeight="22" TextWrapping="Wrap"
-                       Foreground="{StaticResource TextSecondaryBrush}" />
+            <ScrollViewer Grid.Row="1" Margin="24,2,24,0" MaxHeight="400" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <TextBlock x:Name="MessageText" FontSize="14" LineHeight="24" TextWrapping="Wrap"
+                           Foreground="{StaticResource TextSecondaryBrush}" />
+            </ScrollViewer>
 
             <!-- 按钮 -->
             <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right"

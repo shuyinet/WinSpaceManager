@@ -23,7 +23,7 @@ public sealed class CSlimViewModel : ViewModelBase
     private CancellationTokenSource? _scanCts;
     private bool _isResidualCleaning;
     private bool _isScanning;
-    private string _statusText = "点击「分析 C 盘」查看空间分布";
+    private string _statusText = "点击“快速分析”或“完整分析”查看空间分布";
     private CDriveAnalysis? _analysis;
     private long _minSizeMb = 100;
     private bool _updatingLargeSelection;
@@ -628,6 +628,15 @@ public sealed class SelectableLargeFile : ViewModelBase
 
 public sealed class SelectableWindowsResidual : ViewModelBase
 {
+    public string KindText => Item.Kind switch
+    {
+        WindowsResidualKind.WindowsOld => "旧版 Windows",
+        WindowsResidualKind.UpdateDownload => "更新下载缓存",
+        WindowsResidualKind.WinSxSBackup => "组件备份",
+        WindowsResidualKind.WinREAgent => "更新恢复临时文件",
+        WindowsResidualKind.DeliveryOptimization => "传递优化缓存",
+        _ => "其他"
+    };
     private bool _isSelected;
     public SelectableWindowsResidual(WindowsResidualItem item, bool isSelected) { Item = item; _isSelected = isSelected; }
     public WindowsResidualItem Item { get; }

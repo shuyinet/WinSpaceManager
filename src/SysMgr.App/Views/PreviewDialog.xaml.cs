@@ -20,7 +20,7 @@ public partial class PreviewDialog : Window
 
     private static readonly Brush Danger = new SolidColorBrush(Color.FromRgb(0xFF, 0x4D, 0x62));
     private static readonly Brush Warn = new SolidColorBrush(Color.FromRgb(0xFF, 0xB2, 0x3E));
-    private static readonly Brush Accent = new SolidColorBrush(Color.FromRgb(0x18, 0xC0, 0xFF));
+    private static readonly Brush Accent = new SolidColorBrush(Color.FromRgb(0x46, 0xC6, 0xAD));
     private static readonly Brush Purple = new SolidColorBrush(Color.FromRgb(0x9D, 0x7C, 0xFF));
 
     /// <summary>对话框结论；关闭后由调用方读取。</summary>
